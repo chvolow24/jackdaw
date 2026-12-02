@@ -464,16 +464,18 @@ int track_name_completion(Text *txt, void *obj)
     user_event_start_macro();
     Track *track = obj;
     project_obj_name_completion(txt, &track->api_node);
-    for (int i=0; i<track->num_route_ins; i++) {
-	textbox_reset_full(track->route_ins[i]->tl_gui.out_tb);
+    const struct sa_data routes_in = sa_get_rdonly(&track->routes_in);
+    for (int i=0; i<routes_in.len; i++) {
+        AudioRoute *rt = *(AudioRoute *const *)sa_at(&routes_in, i);
+	textbox_reset_full(rt->tl_gui.out_tb);
 	user_event_push(
 	    undo_redo_route_tb_changed, undo_redo_route_tb_changed,
 	    NULL, NULL,
-	    track->route_ins[i]->tl_gui.out_tb, NULL,
+	    rt->tl_gui.out_tb, NULL,
 	    (Value){0}, (Value){0}, (Value){0}, (Value){0},
 	    0, 0, false, false);
-	for (int j=0; j<track->route_ins[i]->src->num_automations; j++) {
-	    Automation *a = track->route_ins[i]->src->automations[j];
+	for (int j=0; j<rt->src->num_automations; j++) {
+	    Automation *a = rt->src->automations[j];
 	    automation_path_changed(a);
 	    user_event_push(
 		undo_redo_automation_path_changed, undo_redo_automation_path_changed,
@@ -693,10 +695,10 @@ Track *timeline_add_track_with_name(Timeline *tl, const char *track_name, int at
     }
     
     effect_chain_init(&track->effect_chain, tl->proj, &track->api_node, track->name, tl->proj->fourier_len_sframes);
-    /* int err = pthread_mutex_init(&track->effect_chain_lock, NULL); */
-    /* if (err != 0) { */
-    /* 	fprintf(stderr, "Error initializing effect chain lock: %s\n", strerror(err)); */
-    /* } */
+
+    const enum jdaw_thread routes_users[] = {JDAW_THREAD_DSP};
+    sa_init(&track->routes, sizeof(AudioRoute *), routes_users);
+    sa_init(&track->routes_in, sizeof(AudioRoute *), routes_users);
 
     midi_event_ring_buf_init(&track->note_offs);
     api_node_register(&track->api_node, &track->tl->api_node, track->name, NULL);
@@ -752,27 +754,7 @@ Track *timeline_add_track_with_name(Timeline *tl, const char *track_name, int at
 	NULL, NULL, NULL, NULL);
     endpoint_set_default_value(&track->send_to_out_ep, (Value){.bool_v = true});
     endpoint_write_default(&track->send_to_out_ep);
-	
 
-    /* track->eq.track = track; */
-    /* eq_init(&track->eq); */
-
-    /* track->saturation.track = track; */
-    /* saturation_init(&track->saturation); */
-    /* int ir_len = track->tl->proj->fourier_len_sframes/4; */
-    /* int fr_len = track->tl->proj->fourier_len_sframes * 2; */
-    /* track->buf_L_freq_mag = calloc(fr_len, sizeof(double)); */
-    /* track->buf_R_freq_mag = calloc(fr_len, sizeof(double)); */
-    /* filter_init(&track->fir_filter, track, LOWPASS, ir_len, fr_len); */
-
-    /* delay_line_init(&track->delay_line, track, track->tl->session_get_sample_rate()); */
-
-
-
-
-
-    
-    /* Layout *track_area = layout_get_child_by_name_recursive(tl->layout, "tracks_area"); */
     Layout *track_template = layout_read_xml_to_lt(tl->track_area, TRACK_LT_PATH);
     track->layout = track_template;
 
@@ -783,7 +765,6 @@ Track *timeline_add_track_with_name(Timeline *tl, const char *track_name, int at
     track->inner_layout = track_template->children[0];
     timeline_rectify_track_area(tl);
     timeline_rectify_track_indices(tl);
-    /* fprintf(stdout, "tracks area h: %d/%d\n", tl->track_area->h.value.intval, tl->track_area->rect.h); */
     Layout *name, *mute, *solo, *vol_label, *pan_label, *in_label, *in_value;
 
     Layout *track_name_row = layout_get_child_by_name_recursive(track->inner_layout, "name_value");
@@ -797,7 +778,6 @@ Track *timeline_add_track_with_name(Timeline *tl, const char *track_name, int at
 
     /* Force layout reset before creating gui components */
     layout_force_reset(track->layout);
-
     
     track->tb_vol_label = textbox_create_from_str(
 	"Vol:",
@@ -831,21 +811,12 @@ Track *timeline_add_track_with_name(Timeline *tl, const char *track_name, int at
 	track_name_completion,
 	track,
 	main_win);
-    /* track->tb_name = textbox_create_from_str( */
-    /*     track->name, */
-    /* 	name, */
-    /* 	main_win->bold_font, */
-    /* 	14, */
-    /* 	main_win); */
     Textbox *track_tb = track->tb_name->tb;
 
     textbox_set_align(track_tb, CENTER_LEFT);
     textbox_set_pad(track_tb, 4, 0);
     textbox_set_border(track_tb, &colors.black, 1, 0);
     textbox_set_trunc(track->tb_vol_label, false);
-    /* textbox_reset_full(track->tb_name); */
-    /* track->tb_name->text->validation = txt_name_validation; */
-    /* track->tb_name->text->completion = name_completion; */
 
     
     track->tb_input_label = textbox_create_from_str(
@@ -874,15 +845,8 @@ Track *timeline_add_track_with_name(Timeline *tl, const char *track_name, int at
 	12,
 	main_win);
     track->tb_input_name->corner_radius = BUBBLE_CORNER_RADIUS;
-    /* textbox_set_align(track->tb_input_name, CENTER_); */
     textbox_set_pad(track->tb_input_name, 4, 0);
-    /* int saved_w = track->tb_input_name->layout->rect.w / main_win->dpi_scale_factor; */
-    /* textbox_size_to_fit(track->tb_input_name, 10, 0); */
-    /* textbox_set_trunc(track->tb_input_name, true); */
-    /* textbox_set_fixed_w(track->tb_input_name, saved_w); */
     textbox_set_border(track->tb_input_name, &colors.black, 1, BUBBLE_CORNER_RADIUS);
-    /* textbox_set_style(track->tb_input_name, BUTTON_CLASSIC); */
-
     
     track->tb_mute_button = textbox_create_from_str(
 	"M",
@@ -892,8 +856,6 @@ Track *timeline_add_track_with_name(Timeline *tl, const char *track_name, int at
 	main_win);
     textbox_set_border(track->tb_mute_button, &colors.black, 1, MUTE_SOLO_BUTTON_CORNER_RADIUS);
     textbox_set_background_color(track->tb_mute_button, &colors.mute_solo_grey);
-    /* textbox_set_style(track->tb_mute_button, BUTTON_CLASSIC); */
-    /* textbox_reset_full(track->tb_mute_button); */
 
     track->tb_solo_button = textbox_create_from_str(
 	"S",
@@ -903,19 +865,11 @@ Track *timeline_add_track_with_name(Timeline *tl, const char *track_name, int at
 	main_win);
     textbox_set_border(track->tb_solo_button, &colors.black, 1, MUTE_SOLO_BUTTON_CORNER_RADIUS);
     textbox_set_background_color(track->tb_solo_button, &colors.mute_solo_grey);
-    /* textbox_set_style(track->tb_solo_button, BUTTON_CLASSIC); */
-    /* textbox_reset_full(track->tb_solo_button); */
-
 
     Layout *vol_ctrl_row = layout_get_child_by_name_recursive(track->inner_layout, "vol_slider");
     Layout *vol_ctrl_lt = layout_add_child(vol_ctrl_row);
 
     layout_pad(vol_ctrl_lt, TRACK_CTRL_SLIDER_H_PAD, TRACK_CTRL_SLIDER_V_PAD);
-    /* vol_ctrl_lt->x.value.intval = TRACK_CTRL_SLIDER_H_PAD; */
-    /* vol_ctrl_lt->y.value.intval = TRACK_CTRL_SLIDER_V_PAD; */
-    /* vol_ctrl_lt->w.value.intval = vol_ctrl_row->w.value.intval - TRACK_CTRL_SLIDER_H_PAD * 2; */
-    /* vol_ctrl_lt->h.value.intval = vol_ctrl_row->h.value.intval - TRACK_CTRL_SLIDER_V_PAD * 2; */
-    /* layout_set_values_from_rect(vol_ctrl_lt); */
     track->vol = 1.0f;
     track->vol_ctrl_val = 1.0f;
 
@@ -929,43 +883,12 @@ Track *timeline_add_track_with_name(Timeline *tl, const char *track_name, int at
 	&label_amp_pre_exp_to_dbstr,
 	&session->dragged_component);
     slider_add_point_of_interest(track->vol_ctrl, (Value){.float_v = 1.0});
-    /* track->vol_ep.xarg1 = track->vol_ctrl; */
-    /* track->vol_ctrl = slider_create( */
-    /* 	vol_ctrl_lt, */
-    /* 	(void *)(&track->vol), */
-    /* 	JDAW_FLOAT, */
-    /* 	SLIDER_HORIZONTAL, */
-    /* 	SLIDER_FILL, */
-    /* 	&slider_label_amp_to_dbstr, */
-    /* 	NULL, */
-    /* 	NULL, */
-    /* 	&tl->session->dragged_component); */
-    /* SliderStrFn t; */
-    /* Value min, max; */
-    /* min.float_v = 0.0f; */
-    /* max.float_v = TRACK_VOL_MAX; */
-    /* slider_set_range(track->vol_ctrl, min, max); */
 
     Layout *pan_ctrl_row = layout_get_child_by_name_recursive(track->inner_layout, "pan_slider");
     Layout *pan_ctrl_lt = layout_add_child(pan_ctrl_row);
 
     layout_pad(pan_ctrl_lt, TRACK_CTRL_SLIDER_H_PAD, TRACK_CTRL_SLIDER_V_PAD);
-    /* pan_ctrl_lt->x.value.intval = TRACK_CTRL_SLIDER_H_PAD; */
-    /* pan_ctrl_lt->y.value.intval = TRACK_CTRL_SLIDER_V_PAD; */
-    /* pan_ctrl_lt->w.value.intval = pan_ctrl_row->w.value.intval - TRACK_CTRL_SLIDER_H_PAD * 2; */
-    /* pan_ctrl_lt->h.value.intval = pan_ctrl_row->h.value.intval - TRACK_CTRL_SLIDER_V_PAD * 2; */
-    /* /\* layout_set_values_from_rect(pan_ctrl_lt); *\/ */
     track->pan = 0.5f;
-    /* track->pan_ctrl = slider_create( */
-    /* 	pan_ctrl_lt, */
-    /* 	&track->pan, */
-    /* 	JDAW_FLOAT, */
-    /* 	SLIDER_HORIZONTAL, */
-    /* 	SLIDER_TICK, */
-    /* 	slider_label_pan, */
-    /* 	NULL, */
-    /* 	NULL, */
-    /* 	&tl->session->dragged_component); */
     track->pan_ctrl = slider_create(
 	pan_ctrl_lt,
 	&track->pan_ep,
@@ -977,10 +900,7 @@ Track *timeline_add_track_with_name(Timeline *tl, const char *track_name, int at
 	&session->dragged_component);
     slider_add_point_of_interest(track->pan_ctrl, (Value){.float_v = 0.5});
     track->pan_ctrl->disallow_unsafe_mode = true;
-    /* track->pan_ep.xarg1 = track->pan_ctrl; */
 
-    /* slider_reset(track->vol_ctrl); */
-    /* slider_reset(track->pan_ctrl); */
     Layout *auto_dropdown_lt = layout_get_child_by_name_recursive(track->inner_layout, "automation_dropdown");
     track->automation_dropdown = symbol_button_create(
 	auto_dropdown_lt,
@@ -1015,7 +935,6 @@ Track *timeline_add_track_with_name(Timeline *tl, const char *track_name, int at
     timeline_rectify_track_indices(tl);
 
 
-    /* api_endpoint_register(&track->saturation.gain_ep, &track->saturation.track->api_node); */
     return track;
 
 }
@@ -2116,9 +2035,14 @@ void track_destroy(Track *track, bool displace)
 
     if (track->synth) synth_destroy(track->synth);
 
-    for (int i=0; i<track->num_routes; i++) {
-	audio_route_destroy(track->routes[i]);
+    const struct sa_data routes = sa_get_rdonly(&track->routes);
+    for (int i=0; i<routes.len; i++) {
+        AudioRoute *const *route = sa_at(&routes, i);
+	audio_route_destroy(*route);
     }
+    sa_deinit(&track->routes);
+    sa_deinit(&track->routes_in);
+
     if (track->route_ellipsis) textbox_destroy(track->route_ellipsis);
     free(track);
 }
@@ -2526,8 +2450,10 @@ bool track_minimize(Track *t)
 	t->inner_layout->h.value = 96.0;
     }
     layout_reset(t->inner_layout);
-    for (int i=0; i<t->num_routes; i++) {
-	textbox_reset(t->routes[i]->tl_gui.out_tb);
+    const struct sa_data routes = sa_get_rdonly(&t->routes);
+    for (int i=0; i<routes.len; i++) {
+        AudioRoute *const *route = sa_at(&routes, i);
+	textbox_reset((*route)->tl_gui.out_tb);
     }
     return t->minimized;
 }

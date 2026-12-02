@@ -32,7 +32,7 @@ void sa_debug_guard_thread_access(SharedArray *sa)
 void sa_init_real(
     SharedArray *sa,
     size_t el_size,
-    enum jdaw_thread *user_threads,
+    const enum jdaw_thread *user_threads,
     int num_user_threads)
 {
     sa->el_size = el_size;
@@ -134,7 +134,7 @@ void sa_set(const struct sa_data *old_data, void *new_array, int32_t new_len)
 }
 
 
-void sa_push(SharedArray *sa, void *item)
+void sa_append(SharedArray *sa, void *item)
 {
     void *old_data = atomic_load_explicit(&sa->data, memory_order_acquire);
     int32_t len = *(int32_t *)old_data;    

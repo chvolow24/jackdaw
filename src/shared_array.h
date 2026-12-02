@@ -38,7 +38,7 @@ struct sa_data {
 void sa_init_real(
     SharedArray *sa,
     size_t el_size,
-    enum jdaw_thread *user_threads,
+    const enum jdaw_thread *user_threads,
     int num_user_threads);
 
 /* Get data for writing. Must be copied before modifying
@@ -71,5 +71,8 @@ const void *const sa_at(const struct sa_data *data, int32_t index);
 void sa_deinit(SharedArray *sa);
 
 int32_t sa_len(SharedArray *sa);
+
+/* Insert item at end */
+void sa_append(SharedArray *sa, void *item);
 
 #endif

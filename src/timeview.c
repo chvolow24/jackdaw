@@ -148,7 +148,7 @@ void timeview_catchup(TimeView *tv)
     timeview_rectify_scroll(tv);
 }
 
-void timeview_init(TimeView *tv, SDL_Rect *rect, double sfpp, int32_t offset_left, _Atomic int32_t *play_pos, int32_t *in, int32_t *out)
+void timeview_init(TimeView *tv, SDL_Rect *rect, double sfpp, int32_t offset_left, _Atomic int32_t *play_pos, _Atomic int32_t *in, _Atomic int32_t *out)
 {
     tv->rect = rect;
     tv->sample_frames_per_pixel = sfpp;

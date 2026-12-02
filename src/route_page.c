@@ -295,7 +295,7 @@ static void create_ins_page(TabView *tv, Track *track)
 
     p.page_list_p.item_size = sizeof(AudioRoute *);
     p.page_list_p.item_template_filepath = AUDIO_ROUTE_IN_TEMPLATE_LT_PATH;
-    p.page_list_p.num_items = track->num_route_ins;
+    p.page_list_p.num_items = sa_len(&track->routes_in);
     p.page_list_p.items_loc = track->route_ins;
     p.page_list_p.create_item_page_fn = create_route_in_page;
     PageEl *el = page_add_el(page, EL_PAGE_LIST, p, "", "rts");

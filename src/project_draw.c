@@ -351,6 +351,7 @@ static void track_draw(Track *track)
     textbox_draw(track->tb_solo_button);
     textentry_draw(track->tb_name);
 
+    const struct sa_data routes = sa_get_rdonly(&track->routes);
     if (!track->minimized) {
 	textbox_draw(track->tb_input_label);
 	textbox_draw(track->tb_vol_label);
@@ -360,10 +361,11 @@ static void track_draw(Track *track)
 	slider_draw(track->vol_ctrl);
 	slider_draw(track->pan_ctrl);
 	symbol_button_draw(track->automation_dropdown);
-	
-	for (int i=0; i<track->num_routes; i++) {
-	    textbox_draw(track->routes[i]->tl_gui.out_tb);
-	    if (i == 3 && track->num_routes > 4) {
+
+	for (int i=0; i<routes.len; i++) {
+            AudioRoute *rt = *(AudioRoute *const *)sa_at(&routes, i);
+	    textbox_draw(rt->tl_gui.out_tb);
+	    if (i == 3 && routes.len > 4) {
 		textbox_draw(track->route_ellipsis);
 		break;
 	    }
@@ -371,13 +373,11 @@ static void track_draw(Track *track)
 		break;
 	    }	    
 	}
-	if (track->num_routes > 3) {
-
-	}
     } else {
-	for (int i=0; i<track->num_routes; i++) {
-	    textbox_draw_background_only(track->routes[i]->tl_gui.out_tb);
-	    if (i == 3 && track->num_routes > 4) {
+	for (int i=0; i<routes.len; i++) {
+            AudioRoute *rt = *(AudioRoute *const *)sa_at(&routes, i);
+	    textbox_draw_background_only(rt->tl_gui.out_tb);
+	    if (i == 3 && routes.len > 4) {
 		textbox_draw_background_only(track->route_ellipsis);
 	    } else if (i == 4) {
 		break;

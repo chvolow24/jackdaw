@@ -609,18 +609,21 @@ static void jdaw_write_auto_keyframe(FILE *f, Keyframe *k)
 static void jdaw_write_tl_audio_routes(FILE *f, Timeline *tl)
 {
     uint16_t route_i = 0;
-    AudioRoute *routes[MAX_TRACKS * TRACK_MAX_AUDIO_ROUTES];
+    AudioRoute *all_routes[MAX_TRACKS * TRACK_MAX_AUDIO_ROUTES];
     for (int i=0; i<tl->num_tracks; i++) {
 	Track *src = tl->tracks[i];
-	for (int j=0; j<src->num_routes; j++) {
-	    routes[route_i] = src->routes[j];
-	    route_i++;
-	}
+        const struct sa_data track_routes_sd = sa_get_rdonly(&src->routes);
+        sa_copy(&track_routes_sd, all_routes + route_i, track_routes_sd.len);
+        route_i += track_routes_sd.len;
+	/* for (int j=0; j<src->num_routes; j++) { */
+	/*     routes[route_i] = src->routes[j]; */
+	/*     route_i++; */
+	/* } */
     }
     uint16_ser_le(f, &route_i); /* Write total num routes */
     for (uint16_t i=0; i<route_i; i++) {
 	fwrite(hdr_aud_rt, 1, sizeof(hdr_aud_rt), f);
-	AudioRoute *rt = routes[i];
+	AudioRoute *rt = all_routes[i];
 	uint8_ser(f, &rt->src->tl_rank);
 	uint8_ser(f, &rt->dst->tl_rank);
 	float_ser40_le(f, rt->amp_raw);

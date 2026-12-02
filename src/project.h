@@ -125,27 +125,16 @@ typedef struct track {
 
     /* Route info */
     int proc_order; /* measures "distance" from Out */
-    AudioRoute *routes[TRACK_MAX_AUDIO_ROUTES]; /* native ptrs */
-    AudioRoute *route_ins[TRACK_MAX_AUDIO_ROUTES]; /* foreign ptrs */
-    int num_routes;
-    int num_route_ins;
+    SharedArray routes; // Type AudioRoute *
+    SharedArray routes_in; // Type AudioRoute *
     Textbox *route_ellipsis;
     bool send_to_out;
     Endpoint send_to_out_ep;
     APINode audio_routing_api_node;
 
     SharedArray clips;
-    /* ClipRef **_Atomic clips; */
-    /* _Atomic uint16_t num_clips; */
-    /* uint16_t clips_alloc_len; */
-    /* ClipRef *clips[MAX_TRACK_CLIPS]; */
-    /* uint16_t num_clips; */
 
-    /* MIDIClipRef **midi_cliprefs; */
-    /* uint16_t num_midi_cliprefs; */
-    /* uint16_t midi_cliprefs_alloc_len; */
-    /* uint8_t num_grabbed_clips; */
-
+    /* Counter increments for new clip names. TODO actual multi-take recording */
     uint16_t num_takes;
 
     /* AudioConn *input; */

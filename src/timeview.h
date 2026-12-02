@@ -30,8 +30,8 @@ typedef struct {
     int32_t offset_left_sframes;
     SDL_Rect *rect;
     _Atomic int32_t *play_pos;
-    int32_t *in_mark;
-    int32_t *out_mark;
+    _Atomic int32_t *in_mark;
+    _Atomic int32_t *out_mark;
     bool restrict_view;
     int32_t view_min;
     int32_t view_max;
@@ -39,7 +39,7 @@ typedef struct {
 } TimeView;
 
 
-void timeview_init(TimeView *tv, SDL_Rect *rect, double sfpp, int32_t offset_left, _Atomic int32_t *play_pos, int32_t *in, int32_t *out);
+void timeview_init(TimeView *tv, SDL_Rect *rect, double sfpp, int32_t offset_left, _Atomic int32_t *play_pos, _Atomic int32_t *in, _Atomic int32_t *out);
 
 int32_t timeview_get_pos_sframes(TimeView *tv, int draw_x);
 

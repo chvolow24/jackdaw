@@ -38,23 +38,29 @@ void timeline_resort_tracks_proc_order(Timeline *tl)
 
 static void track_reset_proc_order(Track *track)
 {
-    if (track->num_routes == 0) track->proc_order = 0;
-    for (int i=0; i<track->num_routes; i++) {
-	int order = track->routes[i]->dst->proc_order + 1;
+    const struct sa_data routes = sa_get_rdonly(&track->routes);
+    if (routes.len == 0) track->proc_order = 0;
+    for (int i=0; i<routes.len; i++) {
+        AudioRoute *rt = *(AudioRoute *const *)sa_at(&routes, i);
+	int order = rt->dst->proc_order + 1;
 	if (order > track->proc_order) {
 	    track->proc_order = order;
 	}
     }
-    for (int i=0; i<track->num_route_ins; i++) {
-	track_reset_proc_order(track->route_ins[i]->src);
+    const struct sa_data routes_in = sa_get_rdonly(&track->routes_in);
+    for (int i=0; i<routes_in.len; i++) {
+        AudioRoute *rt = *(AudioRoute *const *)sa_at(&routes, i);
+	track_reset_proc_order(rt->src);
     }
 }
 
 static bool proposed_route_has_feedback(Track *og_src, Track *src, Track *dst)
 {
     if (dst == og_src) return true;
-    for (int i=0; i<dst->num_routes; i++) {
-	bool childret = proposed_route_has_feedback(og_src, dst, dst->routes[i]->dst);
+    const struct sa_data dst_routes = sa_get_rdonly(&dst->routes);
+    for (int i=0; i<dst_routes.len; i++) {
+        AudioRoute *dst_rt = *(AudioRoute *const *)sa_at(&dst_routes, i);
+	bool childret = proposed_route_has_feedback(og_src, dst, dst_rt->dst);
 	if (childret) return true;
     }
     return false;
@@ -78,44 +84,48 @@ void audio_route_destroy(AudioRoute *rt)
 static void audio_route_remove_from_dst(AudioRoute *rt)
 {
     bool displace = false;
-    for (int i=0; i<rt->dst->num_route_ins - 1; i++) {
-	if (rt->dst->route_ins[i] == rt) {
+    const struct sa_data sd = sa_get_wr(&rt->dst->routes_in);
+    AudioRoute *dst_routes_in[sd.len];
+    sa_copy(&sd, dst_routes_in, sd.len);
+    for (int i=0; i<sd.len - 1; i++) {
+	if (dst_routes_in[i] == rt) {
 	    displace = true;
 	}
 	if (displace) {
-	    rt->dst->route_ins[i] = rt->dst->route_ins[i + 1];
+	    dst_routes_in[i] = dst_routes_in[i + 1];
 	}
     }
-    rt->dst->num_route_ins--;
+    sa_set(&sd, dst_routes_in, sd.len - 1);
 }
 
 /* Remove from src->routes, not dst->route_ins */
 static void audio_route_remove_from_src(AudioRoute *rt)
 {
     bool displace = false;
-    for (int i=0; i<rt->src->num_routes - 1; i++) {
-	if (rt->src->routes[i] == rt) {	    
+    const struct sa_data sd = sa_get_wr(&rt->src->routes);
+    AudioRoute *src_routes[sd.len];
+    sa_copy(&sd, src_routes, sd.len);
+    for (int i=0; i<sd.len - 1; i++) {
+	if (src_routes[i] == rt) {	    
 	    displace = true;
 	}
 	if (displace) {
-	    rt->src->routes[i] = rt->src->routes[i + 1];
+	    src_routes[i] = src_routes[i + 1];
 	}
     }
-    rt->src->num_routes--;
+    sa_set(&sd, src_routes, sd.len - 1);
     if (rt->tl_gui.out_tb)
 	layout_remove_child(rt->tl_gui.out_tb->layout);
 }
 
 static void audio_route_reinsert_on_dst(AudioRoute *rt)
 {
-    rt->dst->route_ins[rt->dst->num_route_ins] = rt;
-    rt->dst->num_route_ins++;
+    sa_append(&rt->dst->routes_in, rt);
 }
 
 static void audio_route_reinsert_on_src(AudioRoute *rt)
 {
-    rt->src->routes[rt->src->num_routes] = rt;
-    rt->src->num_routes++;
+    sa_append(&rt->src->routes, rt);
     if (rt->tl_gui.out_tb)
 	layout_insert_child_at(rt->tl_gui.out_tb->layout, rt->tl_gui.out_tb->layout->cached_parent, rt->tl_gui.out_tb->layout->index);
 }
@@ -130,10 +140,10 @@ static void audio_route_remove(AudioRoute *rt)
     track_reset_proc_order(rt->src);
     rt->deleted = true;
     api_node_deregister(&rt->api_node);
-    if (rt->src->num_routes == 0) {
+    
+    if (sa_len(&rt->src->routes) == 0) {
 	endpoint_write(&rt->src->send_to_out_ep, (Value){.bool_v = true}, true, true, true, false);
     }
-    /* timeline_resort_tracks_proc_order(rt->src->tl); */
 }
 
 static void audio_route_reinsert(AudioRoute *rt)
@@ -143,7 +153,7 @@ static void audio_route_reinsert(AudioRoute *rt)
     track_reset_proc_order(rt->src);
     rt->deleted = false;
     api_node_reregister(&rt->api_node);
-    if (rt->src->num_routes == 1) {
+    if (sa_len(&rt->src->routes) == 1) {
 	endpoint_write(&rt->src->send_to_out_ep, (Value){.bool_v = false}, true, true, true, false);
     }
     /* timeline_resort_tracks_proc_order(rt->src->tl); */
@@ -155,13 +165,17 @@ static void audio_route_reinsert(AudioRoute *rt)
 void audio_route_track_deleted(Track *track)
 {
     /* The timeline num tracks value has not been updated */
-    for (int i=0; i<track->num_routes; i++) {	
-	audio_route_remove_from_dst(track->routes[i]);
-	track_reset_proc_order(track->routes[i]->dst);
+    const struct sa_data routes = sa_get_rdonly(&track->routes);
+    const struct sa_data routes_in = sa_get_rdonly(&track->routes_in);
+    for (int i=0; i<routes.len; i++) {
+        AudioRoute *rt = *(AudioRoute *const *)sa_at(&routes, i);
+	audio_route_remove_from_dst(rt);
+	track_reset_proc_order(rt->dst);
     }
-    for (int i=0; i<track->num_route_ins; i++) {
-	audio_route_remove_from_src(track->route_ins[i]);
-	track_reset_proc_order(track->route_ins[i]->src);
+    for (int i=0; i<routes_in.len; i++) {
+        AudioRoute *rt = *(AudioRoute *const *)sa_at(&routes_in, i);
+	audio_route_remove_from_src(rt);
+	track_reset_proc_order(rt->src);
     }
 
 }
@@ -171,15 +185,18 @@ void audio_route_track_deleted(Track *track)
 */
 void audio_route_track_undeleted(Track *track)
 {
-    for (int i=0; i<track->num_routes; i++) {
-	audio_route_reinsert_on_dst(track->routes[i]);
-	track_reset_proc_order(track->routes[i]->dst);
+    const struct sa_data routes = sa_get_rdonly(&track->routes);
+    const struct sa_data routes_in = sa_get_rdonly(&track->routes_in);
+    for (int i=0; i<routes.len; i++) {
+        AudioRoute *rt = *(AudioRoute *const *)sa_at(&routes, i);
+	audio_route_reinsert_on_dst(rt);
+	track_reset_proc_order(rt->dst);
     }
-    for (int i=0; i<track->num_route_ins; i++) {
-	audio_route_reinsert_on_src(track->route_ins[i]);
-	track_reset_proc_order(track->route_ins[i]->src);
+    for (int i=0; i<routes_in.len; i++) {
+        AudioRoute *rt = *(AudioRoute *const *)sa_at(&routes_in, i);
+	audio_route_reinsert_on_src(rt);
+	track_reset_proc_order(rt->src);
     }
-    /* timeline_resort_tracks_proc_order(track->tl); */
 }
 
 /*--------------------------------------------------------------------*/
@@ -220,14 +237,19 @@ AudioRoute *track_add_audio_route(Track *track, Track *dst, float init_amp)
 	log_tmp(LOG_ERROR, "Call to track_add_audio_route with one or more null arg: src %p, dst %p\n", track, dst);
 	return NULL;
     }
-    if (track->num_routes == TRACK_MAX_AUDIO_ROUTES) {
+    const struct sa_data routes_sd = sa_get_wr(&track->routes);
+    if (routes_sd.len == TRACK_MAX_AUDIO_ROUTES) {
 	status_set_errstr("No more than %d audio routes allowed on track\n", TRACK_MAX_AUDIO_ROUTES);
+        sa_discard(&routes_sd);
 	return NULL;
     }
-
-    for (int i=0; i<track->num_routes; i++) {
-	if (track->routes[i]->dst == dst) {
+    
+    AudioRoute *routes[routes_sd.len + 1];
+    sa_copy(&routes_sd, routes, routes_sd.len);
+    for (int i=0; i<routes_sd.len; i++) {
+	if (routes[i]->dst == dst) {
 	    status_set_errstr("Track \"%s\" already has route to \"%s\"\n", track->name, dst->name);
+            sa_discard(&routes_sd);
 	    return NULL;
 	}
     }
@@ -281,7 +303,7 @@ AudioRoute *track_add_audio_route(Track *track, Track *dst, float init_amp)
 	&dst->color,
 	&colors.white);
     textbox_set_pad(r->tl_gui.out_tb, 4, 2);
-    if (r->src->num_routes == 3 && !r->src->route_ellipsis) {
+    if (sa_len(&r->src->routes) == 3 && !r->src->route_ellipsis) {
 	Layout *route_ellipsis_lt = layout_add_child(outs_lt);
 	route_ellipsis_lt->y.type = SCALE;
 	route_ellipsis_lt->y.value = 0.75;
@@ -326,11 +348,10 @@ AudioRoute *track_add_audio_route(Track *track, Track *dst, float init_amp)
 
 
     /* Add the route to both tracks */
-    track->routes[track->num_routes] = r;
-    track->num_routes++;
-
-    dst->route_ins[dst->num_route_ins] = r;
-    dst->num_route_ins++;
+    routes[routes_sd.len] = r;
+    int32_t new_len = routes_sd.len + 1;
+    sa_set(&routes_sd, routes, new_len);
+    sa_append(&dst->routes_in, r);
 
     /* Resort tracks */
     track_reset_proc_order(track);
@@ -349,7 +370,7 @@ AudioRoute *track_add_audio_route(Track *track, Track *dst, float init_amp)
     TEST_FN_CALL(timeline_track_array_integrity, track->tl);
 
     /* If src has no previous dsts, do not send to out by default */
-    if (track->num_routes == 1) {
+    if (new_len == 1) {
 	endpoint_write(&track->send_to_out_ep, (Value){.bool_v = false}, true, true, true, false);
     }
     return r;

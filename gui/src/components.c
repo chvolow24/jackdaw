@@ -1278,13 +1278,12 @@ Page *page_create_from_layout(
 void page_reset(Page *page);
 void page_destroy(Page *page);
 void page_set_page_list(Page *page, PageList *pl);
-
-void page_list_update(PageList *pl, int num_items)
+/* Recreate pages from scratch; deletes old */
+void page_list_update(PageList *pl)
 {
+    const struct sa_data sd = sa_get_rdonly(pl->items);
     if (pl->pages) {
-	int num_pages = pl->num_items;
-	pl->num_items = 0;
-	for (int i=0; i<num_pages; i++) {
+	for (int i=0; i<sd.len; i++) {
 	    page_destroy(pl->pages[i]);
 	}
 	free(pl->pages);
@@ -1293,15 +1292,15 @@ void page_list_update(PageList *pl, int num_items)
 	    layout_destroy(pl->inner_layout->children[0]);
 	}
     }
-    pl->num_items = num_items;
-    while (pl->selected_item >= pl->num_items) {
+    
+    while (pl->selected_item >= sd.len) {
 	pl->selected_item--;
     }
     if (pl->selected_item == -1) {
 	pl->selected_item = 0;
     }
-    pl->pages = calloc(num_items, sizeof(Page *));
-    for (int i=0; i<pl->num_items; i++) {
+    pl->pages = calloc(sd.len, sizeof(Page *));
+    for (int i=0; i<sd.len; i++) {
 	Layout *page_layout = layout_add_child(pl->inner_layout);
 	page_layout->y.type = STACK;
 	page_layout->y.value = PAGE_LIST_ITEM_V_PAD;
@@ -1310,7 +1309,7 @@ void page_list_update(PageList *pl, int num_items)
 	page_layout->h.type = ABS;
 	page_layout->h.value = 50;
 	layout_reset(page_layout);
-	void *item = pl->items_loc + i * pl->item_size;
+        const void *item = sa_at(&sd, i);
 	static const SDL_Color item_bckgrnd = {255, 255, 255, 60};
 	if (pl->item_template_filepath) {
 	    pl->pages[i] = page_create(
@@ -1338,10 +1337,9 @@ void page_list_update(PageList *pl, int num_items)
 	page_reset(pl->pages[i]);
 	pl->create_item_page_fn(pl->pages[i], item);
 	page_reset(pl->pages[i]);
-	/* page_reset(pl->pages[i]); */
-	/* pl->pages[i] = pl->create_item_page_fn(page_layout, item); */
     }
     layout_size_to_fit_children_v(pl->inner_layout, true, 8);
+    pl->last_update_num_items = sd.len;
 }
 
 
@@ -1349,18 +1347,14 @@ void page_destroy(Page *page);
 
 PageList *page_list_create(
     Layout *lt,
-    void *items_loc,
-    int num_items,
-    size_t item_size,
+    SharedArray *items,
     const char *item_template_filepath,
     PageListItemFn create_item_fn)
     /* Page *(*create_item_page_fn)(void *item, Layout *layout)) */
 {
     PageList *pl = calloc(1, sizeof(PageList));
     pl->layout = lt;
-    pl->items_loc = items_loc;
-    pl->num_items = num_items;
-    pl->item_size = item_size;
+    pl->items = items;
     pl->create_item_page_fn = create_item_fn;
     pl->item_template_filepath = item_template_filepath;
     pl->item_corner_rad = PAGE_LIST_DEFAULT_ITEM_CORNER_R;
@@ -1374,13 +1368,14 @@ PageList *page_list_create(
     inr->h.value = 1.0 - (2 * PAGE_LIST_INNER_LT_PAD_V);
     layout_reset(inr);
     pl->inner_layout = inr;
-    page_list_update(pl, num_items);
+    page_list_update(pl);
     return pl;
 }
 
 void page_list_destroy(PageList *pl)
 {
-    for (int i=0; i<pl->num_items; i++) {
+    const struct sa_data sd = sa_get_rdonly(pl->items);
+    for (int i=0; i<sd.len; i++) {
 	page_destroy(pl->pages[i]);
     }
     free(pl->pages);
@@ -1390,15 +1385,16 @@ void page_list_destroy(PageList *pl)
 void page_draw(Page *page);
 void page_list_draw(PageList *pl)
 {
-    if (pl->monitor_num_items && *pl->monitor_num_items != pl->num_items) {
-	page_list_update(pl, *pl->monitor_num_items);
+    const struct sa_data sd = sa_get_rdonly(pl->items);
+    if (pl->last_update_num_items != sd.len) {
+	page_list_update(pl);
     }
     /* SDL_SetRenderDrawColor(main_win->rend, 0, 0, 0, 255); */
     /* geom_fill_rounded_rect(main_win->rend, &pl->layout->rect, 8); */
     SDL_Rect saved_cliprect = {0};
     SDL_RenderGetClipRect(main_win->rend, &saved_cliprect);    
     SDL_RenderSetClipRect(main_win->rend, &pl->layout->rect);
-    for (int i=0; i<pl->num_items; i++) {
+    for (int i=0; i<sd.len; i++) {
 	page_draw(pl->pages[i]);
     }
     SDL_Rect cmp = {0};
@@ -1433,8 +1429,9 @@ void page_list_draw(PageList *pl)
 bool page_mouse_click(Page *page, Window *win);
 bool page_list_click(PageList *pl, Window *win)
 {
+    int num_items = sa_len(pl->items);
     if (SDL_PointInRect(&win->mousep, &pl->layout->rect)) {
-	for (int i=0; i<pl->num_items; i++) {
+	for (int i=0; i<num_items; i++) {
 	    if (page_mouse_click(pl->pages[i], win)) {
 		return true;
 	    }

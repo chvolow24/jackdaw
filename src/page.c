@@ -404,7 +404,7 @@ void page_el_reset(PageEl *el)
 	break;
     case EL_PAGE_LIST: {
 	PageList *pl = el->component;
-	for (int i=0; i<pl->num_items; i++) {
+	for (int i=0; i<pl->last_update_num_items; i++) {
 	    page_reset(pl->pages[i]);
 	}
     }
@@ -637,9 +637,7 @@ void page_el_set_params(PageEl *el, PageElParams params, Page *page)
     case EL_PAGE_LIST:
 	el->component = page_list_create(
 	    el->layout,
-	    params.page_list_p.items_loc,
-	    params.page_list_p.num_items,
-	    params.page_list_p.item_size,
+            params.page_list_p.items,
 	    params.page_list_p.item_template_filepath,
 	    params.page_list_p.create_item_page_fn
 	    );
@@ -1072,7 +1070,7 @@ void page_draw(Page *page)
 	    && !page->no_selection_border /* exclude panels */
 	    && page->elements[i] == page->selectable_els[page->selected_i]
 	    && (page->elements[i]->type != EL_PAGE_LIST /* Do not draw selection around PL... */
-		|| ((PageList *)page->elements[i]->component)->num_items == 0) /* ...unless empty */
+		|| ((PageList *)page->elements[i]->component)->last_update_num_items == 0) /* ...unless empty */
 	    && !(page->parent_page_list &&
 		 (page->parent_page_list->selected_item < 0
 		  || page->parent_page_list->pages[page->parent_page_list->selected_item] != page
@@ -1438,12 +1436,12 @@ int page_next_escape(Page *page)
     PageEl *sel_el = page->selectable_els[page->selected_i];
     if (sel_el->type == EL_PAGE_LIST) {
 	PageList *pl = sel_el->component;
-	if (pl->num_items == 0) goto move_to_next_el;
+	if (pl->last_update_num_items == 0) goto move_to_next_el;
 	Page *item_page = pl->pages[pl->selected_item];
 	int cycled = page_next_escape(item_page);
 	if (cycled) {
 	    pl->selected_item++;
-	    if (pl->selected_item >= pl->num_items) {
+	    if (pl->selected_item >= pl->last_update_num_items) {
 		pl->selected_item = 0;
 		goto move_to_next_el;
 	    } else {
@@ -1477,7 +1475,7 @@ int page_previous_escape(Page *page)
     PageEl *sel_el = page->selectable_els[page->selected_i];
     if (sel_el->type == EL_PAGE_LIST) {
 	PageList *pl = sel_el->component;
-	if (pl->num_items == 0) goto move_to_prev_el;
+	if (pl->last_update_num_items == 0) goto move_to_prev_el;
 	Page *item_page = pl->pages[pl->selected_item];
 	int cycled = page_previous_escape(item_page);
 	if (cycled) {
@@ -1510,7 +1508,7 @@ move_to_prev_el:
     PageEl *new_sel = page->selectable_els[page->selected_i];
     if (new_sel->type == EL_PAGE_LIST) {
 	PageList *pl = new_sel->component;
-	pl->selected_item = pl->num_items - 1;
+	pl->selected_item = sa_len(pl->items) - 1;
 	if (pl->selected_item >= 0) {
 	    Page *sel_page = pl->pages[pl->selected_item];
 	    sel_page->selected_i = sel_page->num_selectable - 1;
@@ -1555,7 +1553,7 @@ void page_enter(Page *page)
 	break;
     case EL_PAGE_LIST: {
 	PageList *pl = el->component;
-	if (pl->num_items > 0) {
+	if (pl->last_update_num_items > 0) {
 	    Page *item_page = pl->pages[pl->selected_item];
 	    page_enter(item_page);
 	} else {
@@ -1589,7 +1587,7 @@ void page_right(Page *page)
 	break;
     case EL_PAGE_LIST: {
 	PageList *pl = el->component;
-	if (pl->num_items > 0) {
+	if (pl->last_update_num_items > 0) {
 	    Page *item_page = pl->pages[pl->selected_item];
 	    page_right(item_page);
 	}
@@ -1610,7 +1608,7 @@ void page_left(Page *page)
 	break;
     case EL_PAGE_LIST: {
 	PageList *pl = el->component;
-	if (pl->num_items > 0) {
+	if (pl->last_update_num_items > 0) {
 	    Page *item_page = pl->pages[pl->selected_item];
 	    page_left(item_page);
 	}

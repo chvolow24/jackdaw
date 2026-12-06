@@ -5,6 +5,7 @@
 #include "audio_clip.h"
 #include "label.h"
 #include "layout.h"
+#include "shared_array.h"
 #include "symbol.h"
 #include "textbox.h"
 #include "value.h"
@@ -189,20 +190,17 @@ typedef struct status_light {
     size_t val_size;
 } StatusLight;
 
-typedef void (*PageListItemFn)(Page *page, void *item);
-#define PageListItemFnDef(name) void name(Page *page, void *item) \
+typedef void (*PageListItemFn)(Page *page, const void *item);
+#define PageListItemFnDef(name) void name(Page *page, const void *item) \
 
 typedef struct page_list {
     Layout *layout; /* container */
     Layout *inner_layout; /* has scroll offset */
     Page **pages;
-    void *items_loc; /* head of array */
-    int num_items;
-    size_t item_size;
+    SharedArray *items;
+    int last_update_num_items;
     PageListItemFn create_item_page_fn;
-    /* Page *(*create_item_page_fn)(Layout *layout, void *item); */
     const char *item_template_filepath;
-    /* Page *selected_page; */
     int selected_item;
     bool selected_on_parent_page;
     int item_corner_rad;
@@ -211,8 +209,6 @@ typedef struct page_list {
 
     ComponentFn empty_action;
     void *empty_action_target;
-    /* void *connected_obj; */
-    /* void (*create_items_fn)(Page **dst, void *items, int num_items); */
 } PageList;
 
 
@@ -447,15 +443,13 @@ void status_light_destroy(StatusLight *sl);
 
 PageList *page_list_create(
     Layout *lt,
-    void *items_loc,
-    int num_items,
-    size_t item_size,
+    SharedArray *items,
     const char *item_template_filepath,
     PageListItemFn create_item_page_fn);
     /* Page *(*create_item_page_fn)(void *item, Layout *layout)); */
 void page_list_draw(PageList *pl);
 void page_list_destroy(PageList *pl);
-void page_list_update(PageList *pl, int num_items);
+void page_list_update(PageList *pl);
 bool page_list_click(PageList *pl, Window *win);
 void page_list_scroll(PageList *pl, Window *win, int x, int y);
 

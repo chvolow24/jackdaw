@@ -147,8 +147,8 @@ ComponentFnDef(route_del_button)
 
 PageListItemFnDef(create_route_out_page)
 {
-    AudioRoute **item_loc = item;
-    AudioRoute *route = *item_loc;
+    AudioRoute *const *item_loc = item;
+    AudioRoute *const route = *item_loc;
     PageElParams p;
 
     page->linked_obj = route;
@@ -201,8 +201,8 @@ PageListItemFnDef(create_route_out_page)
 
 PageListItemFnDef(create_route_in_page)
 {
-    AudioRoute **item_loc = item;
-    AudioRoute *route = *item_loc;
+    AudioRoute *const *item_loc = item;
+    AudioRoute *const route = *item_loc;
     page->linked_obj = route;
     page->linked_obj_type = PAGE_ROUTE;
     route->page = page;
@@ -293,15 +293,14 @@ static void create_ins_page(TabView *tv, Track *track)
     p.sbutton_p.target = track;
     page_add_el(page, EL_SYMBOL_BUTTON, p, "", "pls");
 
-    p.page_list_p.item_size = sizeof(AudioRoute *);
     p.page_list_p.item_template_filepath = AUDIO_ROUTE_IN_TEMPLATE_LT_PATH;
-    p.page_list_p.num_items = sa_len(&track->routes_in);
-    p.page_list_p.items_loc = track->route_ins;
+    p.page_list_p.items = &track->routes_in;
     p.page_list_p.create_item_page_fn = create_route_in_page;
     PageEl *el = page_add_el(page, EL_PAGE_LIST, p, "", "rts");
 
     PageList *pl = el->component;
-    pl->monitor_num_items = &track->num_route_ins;
+    // TODO: test this removal
+    /* pl->monitor_num_items = &track->num_route_ins; */
 
     pl->empty_action = add_route_from_dst_plus_buttonfn;
     pl->empty_action_target = track;
@@ -341,14 +340,13 @@ static void create_outs_page(TabView *tv, Track *track)
     p.toggle_p.ep = &track->send_to_out_ep;
     page_add_el(page, EL_TOGGLE, p, "mro_tgl", "mro_tgl");
 
-    p.page_list_p.item_size = sizeof(AudioRoute *);
+    p.page_list_p.items = &track->routes;
     p.page_list_p.item_template_filepath = AUDIO_ROUTE_OUT_TEMPLATE_LT_PATH;
-    p.page_list_p.num_items = track->num_routes;
-    p.page_list_p.items_loc = track->routes;
     p.page_list_p.create_item_page_fn = create_route_out_page;
     PageEl *el = page_add_el(page, EL_PAGE_LIST, p, "", "rts");
     PageList *pl = el->component;
-    pl->monitor_num_items = &track->num_routes;
+    // TODO: test this removal
+    /* pl->monitor_num_items = &track->num_routes; */
 
     pl->empty_action = add_route_plus_buttonfn;
     pl->empty_action_target = track;

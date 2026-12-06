@@ -258,9 +258,7 @@ struct vu_params {
 };
 
 struct page_list_params {
-    void *items_loc;
-    int num_items;
-    size_t item_size;
+    SharedArray *items;
     const char *item_template_filepath;
     PageListItemFn create_item_page_fn;
 };

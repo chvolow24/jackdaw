@@ -256,6 +256,7 @@ AudioRoute *track_add_audio_route(Track *track, Track *dst, float init_amp)
 
     if (proposed_route_has_feedback(track, track, dst)) {
 	status_set_errstr("No feedback audio routes\n");
+        sa_discard(&routes_sd);
 	return NULL;
     }
     

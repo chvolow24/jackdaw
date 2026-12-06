@@ -49,7 +49,7 @@ static void track_reset_proc_order(Track *track)
     }
     const struct sa_data routes_in = sa_get_rdonly(&track->routes_in);
     for (int i=0; i<routes_in.len; i++) {
-        AudioRoute *rt = *(AudioRoute *const *)sa_at(&routes, i);
+        AudioRoute *rt = *(AudioRoute *const *)sa_at(&routes_in, i);
 	track_reset_proc_order(rt->src);
     }
 }
@@ -120,12 +120,12 @@ static void audio_route_remove_from_src(AudioRoute *rt)
 
 static void audio_route_reinsert_on_dst(AudioRoute *rt)
 {
-    sa_append(&rt->dst->routes_in, rt);
+    sa_append(&rt->dst->routes_in, &rt);
 }
 
 static void audio_route_reinsert_on_src(AudioRoute *rt)
 {
-    sa_append(&rt->src->routes, rt);
+    sa_append(&rt->src->routes, &rt);
     if (rt->tl_gui.out_tb)
 	layout_insert_child_at(rt->tl_gui.out_tb->layout, rt->tl_gui.out_tb->layout->cached_parent, rt->tl_gui.out_tb->layout->index);
 }
@@ -351,7 +351,7 @@ AudioRoute *track_add_audio_route(Track *track, Track *dst, float init_amp)
     routes[routes_sd.len] = r;
     int32_t new_len = routes_sd.len + 1;
     sa_set(&routes_sd, routes, new_len);
-    sa_append(&dst->routes_in, r);
+    sa_append(&dst->routes_in, &r);
 
     /* Resort tracks */
     track_reset_proc_order(track);

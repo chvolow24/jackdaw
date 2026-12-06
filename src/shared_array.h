@@ -72,7 +72,7 @@ void sa_deinit(SharedArray *sa);
 
 int32_t sa_len(SharedArray *sa);
 
-/* Insert item at end */
-void sa_append(SharedArray *sa, void *item);
+/* Insert item at end. Be careful to send address from which data should be copied (not a raw pointer to some object) */
+void sa_append(SharedArray *sa, const void *item_addr);
 
 #endif

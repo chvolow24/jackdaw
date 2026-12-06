@@ -1283,7 +1283,7 @@ void page_list_update(PageList *pl)
 {
     const struct sa_data sd = sa_get_rdonly(pl->items);
     if (pl->pages) {
-	for (int i=0; i<sd.len; i++) {
+	for (int i=0; i<pl->last_update_num_items; i++) {
 	    page_destroy(pl->pages[i]);
 	}
 	free(pl->pages);

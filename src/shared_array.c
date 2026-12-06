@@ -134,19 +134,22 @@ void sa_set(const struct sa_data *old_data, void *new_array, int32_t new_len)
 }
 
 
-void sa_append(SharedArray *sa, void *item)
+void sa_append(SharedArray *sa, const void *item_addr)
 {
     void *old_data = atomic_load_explicit(&sa->data, memory_order_acquire);
-    int32_t len = *(int32_t *)old_data;    
-    void *array = (uint8_t *)old_data + sizeof(int32_t);
-    void *new_data = malloc(sizeof(int32_t) + (len + 1) * sa->el_size);
+    int32_t old_len = *(int32_t *)old_data;
+    int32_t new_len = old_len + 1;
+    void *old_array = (uint8_t *)old_data + sizeof(int32_t);
+    void *new_data = malloc(sizeof(int32_t) + new_len * sa->el_size);
     uint8_t *new_array = (uint8_t *)new_data + sizeof(int32_t);
-    memcpy(new_array, array, sa->el_size * len);
-    memcpy((uint8_t *)new_array + (sa->el_size * len), item, sa->el_size);
-    *(int32_t *)new_data = len + 1;
+    if (new_len > 0) {
+        memcpy(new_array, old_array, sa->el_size * old_len);
+    }
+    memcpy((uint8_t *)new_array + (sa->el_size * old_len), item_addr, sa->el_size);
+    *(int32_t *)new_data = new_len;
     
     atomic_store_explicit(&sa->data, new_data, memory_order_release);
-    
+
     schedule_free(sa, old_data);
 }
 

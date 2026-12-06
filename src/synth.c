@@ -2418,7 +2418,7 @@ void synth_request_silence(Synth *s)
     effect_chain_silence(&s->effect_chain);
 }
 
-void synth_clear_all(Synth *s)
+DEPRECATED void synth_clear_all(Synth *s)
 {
     for (int i=0; i<SYNTH_NUM_VOICES; i++) {
 	SynthVoice *v = s->voices + i;

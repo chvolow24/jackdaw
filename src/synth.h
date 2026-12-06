@@ -29,6 +29,7 @@
 #include <stdint.h>
 #include "adsr.h"
 #include "api.h"
+#include "dev.h"
 #include "effect.h"
 #include "endpoint.h"
 #include "iir.h"
@@ -298,7 +299,9 @@ void synth_add_buf(Synth *s, float *restrict L, float *restrict R, int32_t len, 
 void synth_close_all_notes(Synth *s);
 
 void synth_close_all_notes_thread_safe(Synth *s);
-void synth_clear_all(Synth *s);
+
+/* use synth_request_silence instead */
+DEPRECATED void synth_clear_all(Synth *s);
 
 /* synchronous! only call on same thread as synth_add_buf */
 void synth_silence(Synth *s);

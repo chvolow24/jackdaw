@@ -375,7 +375,7 @@ typedef struct timeline {
     /* int sample_frames_per_pixel; */
     /* int display_v_offset; */
 
-    bool needs_reset; /* trigger reset from another thread */
+    _Atomic bool needs_reset; /* trigger reset from another thread */
 
     /* API */
 

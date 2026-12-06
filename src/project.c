@@ -1205,7 +1205,7 @@ bool track_mute(Track *track)
     if (track->muted) {
 	textbox_set_background_color(track->tb_mute_button, &colors.mute_red);
 	if (track->synth) {
-	    synth_clear_all(track->synth);
+            synth_request_silence(track->synth);
 	}
     } else {
 	textbox_set_background_color(track->tb_mute_button, &colors.mute_solo_grey);

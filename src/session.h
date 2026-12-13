@@ -194,7 +194,7 @@ struct playback {
     _Atomic bool recording;
     bool new_cliprefs_repositioned;
     _Atomic bool playing;
-    bool lock_view_to_playhead;
+    _Atomic bool lock_view_to_playhead;
     float output_vol;
     Endpoint output_vol_ep;
 

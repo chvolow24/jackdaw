@@ -3,6 +3,7 @@
 #include <math.h>
 #include "atomic.h"
 #include "timeview.h"
+#include "thread_safety.h"
 
 int32_t timeview_get_pos_sframes(TimeView *tv, int draw_x)
 {
@@ -64,7 +65,9 @@ static void timeview_rectify_scroll(TimeView *tv)
 void timeview_scroll_sframes(TimeView *tv, int32_t scroll_by)
 {
     tv->offset_left_sframes += scroll_by;
-    timeview_rectify_scroll(tv);
+    if (on_thread(JDAW_THREAD_MAIN)) {
+        timeview_rectify_scroll(tv);
+    }
 }
 
 void timeview_scroll_horiz(TimeView *tv, int scroll_by)

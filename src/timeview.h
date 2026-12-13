@@ -27,7 +27,7 @@
 
 typedef struct {
     double sample_frames_per_pixel;
-    int32_t offset_left_sframes;
+    _Atomic int32_t offset_left_sframes;
     SDL_Rect *rect;
     _Atomic int32_t *play_pos;
     _Atomic int32_t *in_mark;

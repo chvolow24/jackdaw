@@ -21,6 +21,7 @@
 #include "api.h"
 #include "components.h"
 #include "endpoint.h"
+#include "rwlock.h"
 #include "layout.h"
 #include "textbox.h"
 #include "timeview.h"
@@ -116,6 +117,9 @@ enum ts_end_bound_behavior {
     SEGMENT_FIXED_NUM_MEASURES=1
 };
 typedef struct click_track {
+
+    UsrRWLock lock;
+    
     char name[255];
     ClickSegment *segments;
     uint8_t index;

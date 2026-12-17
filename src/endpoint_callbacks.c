@@ -116,7 +116,9 @@ void click_segment_bound_proj_cb(Endpoint *ep)
 {
     ClickSegment *s = ep->xarg1;
     Value new_pos = endpoint_read(ep, NULL);
+    rwlock_writer_acquire(&s->track->lock);
     click_segment_set_start_pos(s, new_pos.int32_v);
+    rwlock_writer_release(&s->track->lock);
 }
 
 void click_segment_bound_gui_cb(Endpoint *ep)

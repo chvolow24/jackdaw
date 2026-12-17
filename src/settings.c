@@ -128,7 +128,9 @@ static int time_sig_submit_button_action(void *self, void *s_v)
     for (int i=0; i<num_beats; i++) {
 	subdivs[i] = atoi(tt->subdiv_len_strs[i]);
     }
+    rwlock_writer_acquire(&tt->lock);
     click_segment_set_config(s, -1, tempo, atoi(tt->num_beats_str), subdivs, tt->end_bound_behavior);
+    rwlock_writer_release(&tt->lock);
     TabView *tv = main_win->active_tabview;
     tabview_close(tv);
     atomic_store_explicit(&main_win->needs_redraw, true, memory_order_relaxed);

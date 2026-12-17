@@ -575,9 +575,6 @@ void click_segment_set_config(ClickSegment *s, int num_measures, float bpm, uint
 	    beat_lens_atoms[i] /= 2;
 	}
     }
-    
-    
-
     int32_t old_dur_sframes = s->cfg.dur_sframes;
     double beat_dur = s->track->tl->proj->sample_rate * 60.0 / bpm;
     int min_beat_len_atoms = 0;
@@ -846,12 +843,14 @@ static void bpm_proj_cb(Endpoint *ep)
     double len_prop = 1.0;
     /* double len_prop = ep->last_write_val.float_v / endpoint_read(ep, NULL).float_v; */
     stash_all_object_positions(s, len_prop);
+    rwlock_writer_acquire(&s->track->lock);
     click_segment_set_config(s, s->num_measures, endpoint_read(ep, NULL).float_v, s->cfg.num_beats, s->cfg.beat_len_atoms, s->track->end_bound_behavior);
     if (session_get()->dragged_component.component == s) {
 	label_move(s->bpm_label, main_win->mousep.x, s->track->layout->rect.y - 20);
     }
     label_reset(s->bpm_label, endpoint_read(ep, NULL));
     reset_positions_from_stash();
+    rwlock_writer_release(&s->track->lock);
 }
 
 /*------ public: add segments ----------------------------------------*/
@@ -1393,25 +1392,34 @@ static void simple_click_segment_reinsert(ClickSegment *s, int32_t segment_dur)
 
 ClickSegment *click_track_cut_at(ClickTrack *tt, int32_t at)
 {
+    rwlock_writer_acquire(&tt->lock);
     ClickSegment *s = click_track_get_segment_at_pos(tt, at);
     uint8_t subdiv_lens[s->cfg.num_beats];
     memcpy(subdiv_lens, s->cfg.beat_len_atoms, s->cfg.num_beats * sizeof(uint8_t));
-    return click_track_add_segment(tt, at, -1, s->cfg.bpm, s->cfg.num_beats, subdiv_lens);
+    ClickSegment *seg = click_track_add_segment(tt, at, -1, s->cfg.bpm, s->cfg.num_beats, subdiv_lens);
+    rwlock_writer_release(&tt->lock);
+    return seg;
 }
 
 NEW_EVENT_FN(undo_cut_click_track, "undo cut click track")
     ClickSegment *s = (ClickSegment *)obj2;
+    rwlock_writer_acquire(&s->track->lock);
     simple_click_segment_remove(s);
-    atomic_store_explicit(&main_win->needs_redraw, true, memory_order_relaxed);
+    rwlock_writer_release(&s->track->lock);
 }
 
 NEW_EVENT_FN(redo_cut_click_track, "redo cut click track")
-    simple_click_segment_reinsert(obj2, val2.int32_v);
-    atomic_store_explicit(&main_win->needs_redraw, true, memory_order_relaxed);
+    ClickSegment *s = (ClickSegment *)obj2;
+    rwlock_writer_acquire(&s->track->lock);
+    simple_click_segment_reinsert(s, val2.int32_v);
+    rwlock_writer_release(&s->track->lock);
 }
 
 NEW_EVENT_FN(dispose_forward_cut_click_track, "")
+    ClickSegment *s = (ClickSegment *)obj2;
+    rwlock_writer_acquire(&s->track->lock);
     click_segment_destroy((ClickSegment *)obj2);
+    rwlock_writer_release(&s->track->lock);
 }
 
 
@@ -1747,6 +1755,9 @@ void click_track_mix_metronome(ClickTrack *ct, float *mixdown_buf, int32_t mixdo
 	/* return; */
     }
     memset(ct->metronome_buf, 0, ct->metronome_buf_len * sizeof(float));
+
+    if (!rwlock_reader_trylock(&ct->lock)) return;
+    
     int32_t start_right = tl_end_pos_sframes - 1;
     /* ClickTrackPos ctp = click_track_get_pos(ct, tl_start_pos_sframes); */
     ClickTrackPos start_right_ctp = click_track_get_pos(ct, start_right);
@@ -1754,7 +1765,10 @@ void click_track_mix_metronome(ClickTrack *ct, float *mixdown_buf, int32_t mixdo
     ctp.remainder = 0;
     ctp.sssd = 0;
     ctp.ssd = 0;
-    if (!ctp.seg) return;
+    if (!ctp.seg) {
+        rwlock_reader_release(&ct->lock);
+        return;
+    }
     /* do_decrement(&ctp, BP_SD); */
     /* TODO: refine ! */
     for (int i=0; i<32; i++) {
@@ -1822,6 +1836,7 @@ void click_track_mix_metronome(ClickTrack *ct, float *mixdown_buf, int32_t mixdo
 	if (!ctp.seg) break;
 
     }
+    rwlock_reader_release(&ct->lock);
     float_buf_mult_const(ct->metronome_buf, ct->metronome.vol, ct->metronome_buf_len);
 add_metronome_buf:
     float_buf_add(mixdown_buf, ct->metronome_buf, mixdown_buf_len);
@@ -1935,19 +1950,23 @@ void click_track_decrement_vol(ClickTrack *tt)
 
 static void click_track_delete_segment_at(ClickTrack *ct, int32_t at, bool from_undo);
 
-NEW_EVENT_FN(undo_delete_click_segment, "undo delete click track segment")
+NEW_EVENT_FN(undo_delete_click_segment, "undo delete click track segment") {
     ClickSegment *to_cpy = (ClickSegment *)obj1;
+    rwlock_writer_acquire(&to_cpy->track->lock);
     simple_click_segment_reinsert(to_cpy, val2.int32_v);
+    rwlock_writer_release(&to_cpy->track->lock);
     /* int32_t at = val1.int32_v; */
     /* uint8_t subdiv_lens[to_cpy->cfg.num_beats]; */
     /* memcpy(subdiv_lens, to_cpy->cfg.beat_subdiv_lens, to_cpy->cfg.num_beats * sizeof(uint8_t)); */
     /* click_track_add_segment(to_cpy->track, at, -1, to_cpy->cfg.bpm, to_cpy->cfg.num_beats, subdiv_lens); */
-}
+}}
 
-NEW_EVENT_FN(redo_delete_click_segment, "redo delete click track segment")
+NEW_EVENT_FN(redo_delete_click_segment, "redo delete click track segment") {
     ClickSegment *deleted = (ClickSegment *)obj1;
+    rwlock_writer_acquire(&deleted->track->lock);
     click_track_delete_segment_at(deleted->track, val1.int32_v, true);
-}
+    rwlock_writer_release(&deleted->track->lock);
+}}
 
 NEW_EVENT_FN(dispose_delete_click_segment, "")
     click_segment_destroy(obj1);
@@ -1979,7 +1998,9 @@ static void click_track_delete_segment_at(ClickTrack *ct, int32_t at, bool from_
 
 void click_track_delete_segment_at_cursor(ClickTrack *ct)
 {
+    rwlock_writer_acquire(&ct->lock);
     click_track_delete_segment_at(ct, ct->tl->play_pos_sframes, false);
+    rwlock_writer_release(&ct->lock);
 }
 
 static void timeline_select_click_track(Timeline *tl, ClickTrack *ct)

@@ -36,6 +36,8 @@ const char *log_level_str(enum log_level level)
 	return "INFO";
     case LOG_DEBUG:
 	return "DEBUG";
+    case NUM_LOG_LEVELS:
+        return NULL;
     }
     return NULL;
 }
@@ -117,7 +119,7 @@ void log_tmp(enum log_level level, char *fmt, ...)
         if (level <= PRINT_LOGLEVEL) {
             FILE *printfile  = stdout;
             if (level <= LOG_WARN) printfile = stderr;
-            fprintf(printfile, "(%s) %s [%s]: ", log_level_str(level), timestamp_loc, get_thread_name(thread));
+            fprintf(printfile, "(%s) [%s]: ", log_level_str(level), get_thread_name(thread));
             vfprintf(printfile, fmt, ap2);
         }
     } else {

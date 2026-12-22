@@ -151,6 +151,7 @@ void mqwert_activate()
 
 void mqwert_deactivate()
 {
+    if (!state.active) return;
     status_set_sticky_alert_str(NULL);
     state.active = false;
     window_extract_mode(main_win, MODE_MIDI_QWERTY);

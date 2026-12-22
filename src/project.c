@@ -1827,7 +1827,8 @@ bool timeline_check_set_midi_monitoring()
 	}
 	if (track && track->synth && was_monitoring) {
 	    pthread_mutex_lock(&track->synth->audio_proc_lock);
-	    synth_close_all_notes(track->synth);
+            synth_request_silence(track->synth);
+	    /* synth_close_all_notes(track->synth); */
 	    api_node_set_owner(&track->synth->api_node, JDAW_THREAD_DSP);
 	    pthread_mutex_unlock(&track->synth->audio_proc_lock);
 	    /* api_node_set_owner(&track->synth->api_node, JDAW_THREAD_DSP); */
@@ -2088,10 +2089,13 @@ void timeline_switch(uint8_t new_tl_index)
 {
     Session *session = session_get();
     Timeline *current = ACTIVE_TL;
-    if (aldr(&session->playback.playing)) {
-	transport_stop_playback();
-	timeline_play_speed_set(0.0);
-    }
+    mqwert_deactivate();
+    instrument_monitor_stop();
+    transport_stop_playback();
+    /* if (aldr(&session->playback.playing)) { */
+    /*     transport_stop_playback(); */
+    /*     timeline_play_speed_set(0.0); */
+    /* } */
     current->track_area->hidden = true;
 
     session->proj.active_tl_index = new_tl_index;

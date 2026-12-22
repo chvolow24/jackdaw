@@ -389,7 +389,7 @@ typedef struct project {
     char name[MAX_NAMELENGTH];
     Timeline *timelines[MAX_PROJ_TIMELINES];
     uint8_t num_timelines;
-    uint8_t active_tl_index;
+    _Atomic uint8_t active_tl_index;
 
     /* Audio settings */
     uint8_t channels;

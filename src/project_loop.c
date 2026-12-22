@@ -314,7 +314,7 @@ void loop_project_main()
 		case SDL_SCANCODE_L:
 		    if (main_win->i_state & I_STATE_K) {
 			/* session->playback.play_speed = 0; */
-			session->source_mode.src_play_speed = 0;
+                        shared_float_write(&session->source_mode.src_play_speed, 0.0f);
 			transport_stop_playback();
 		    }
 		    break;
@@ -527,7 +527,7 @@ void loop_project_main()
                 ClickTrack *ct = *(ClickTrack **)sa_at(&ct_sd, i);
 		click_track_set_readout(ct, tl->play_pos_sframes);
 	    }
-	} else if (session->source_mode.source_mode && fabs(session->source_mode.src_play_speed) > 1e-9) {
+	} else if (session->source_mode.source_mode && fabs(shared_float_read(&session->source_mode.src_play_speed)) > 1e-9) {
 	    timeview_catchup(&session->source_mode.timeview);
 	}
 

@@ -172,13 +172,15 @@ struct queued_ops {
 };
 
 struct source_mode {    
-    bool source_mode;
+    _Atomic bool source_mode;
     ClipType src_clip_type;
     void *src_clip;
     _Atomic int32_t src_play_pos_sframes;
     _Atomic int32_t src_in_sframes;
     _Atomic int32_t src_out_sframes;
-    float src_play_speed;
+    /* SharedValue src_play_speed; */
+    SharedFloat src_play_speed;
+    /* float src_play_speed; */
 
     TimeView timeview;
 

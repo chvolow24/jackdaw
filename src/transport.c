@@ -160,7 +160,7 @@ void transport_playback_callback(void* user_data, uint8_t* stream, int len)
     /* Gather data from timeline, generated in DSP threadfn */
     if (aldr(&session->playback.playing)) {
 	if (session->source_mode.source_mode) {
-	    get_source_mode_chunk(chunk_LR, len_sframes, session->source_mode.src_play_pos_sframes, session->source_mode.src_play_speed);
+	    get_source_mode_chunk(chunk_LR, len_sframes, session->source_mode.src_play_pos_sframes, shared_float_read(&session->source_mode.src_play_speed));
             has_playback = true;
 	} else {
             /* float interleaved[stream_len_samples]; */
@@ -228,12 +228,16 @@ void transport_playback_callback(void* user_data, uint8_t* stream, int len)
     if (session->source_mode.source_mode && session->source_mode.src_clip_type == CLIP_AUDIO) {
 	Clip *clip = session->source_mode.src_clip;
 	if (clip) {
-            log_tmp(LOG_DEBUG, "Src play pos sframes += %f * %d\n", session->source_mode.src_play_speed, len_sframes);
-            log_tmp(LOG_DEBUG, "%d -> \n", session->source_mode.src_play_pos_sframes);
-            atomic_fetch_add(&session->source_mode.src_play_pos_sframes, session->source_mode.src_play_speed * (int32_t)len_sframes);
-	    /* session->source_mode.src_play_pos_sframes += session->source_mode.src_play_speed * (int32_t)len_sframes; */
-            log_tmp(LOG_DEBUG, "-> %d\n", session->source_mode.src_play_pos_sframes);
-	    /* session->source_mode.src_play_pos_sframes += round(session->source_mode.src_play_speed * stream_len_samples / clip->channels);	     */
+            float playspeed = shared_float_read(&session->source_mode.src_play_speed);
+            int32_t increment = playspeed * len_sframes;
+            if (increment == 0) {
+                if (playspeed >= 0.0) {
+                    increment = 1;
+                } else {
+                    increment = -1;
+                }
+            }
+            atomic_fetch_add(&session->source_mode.src_play_pos_sframes, increment);
 	    if (session->source_mode.src_play_pos_sframes < 0) {
 		session->source_mode.src_play_pos_sframes = 0;
 	    } else if (session->source_mode.src_play_pos_sframes >= clip->len_sframes - 1) {
@@ -542,7 +546,7 @@ void transport_stop_playback()
 
     
     astrr(&session->playback.playing, false);
-    session->source_mode.src_play_speed = 0.0f;
+    shared_float_write(&session->source_mode.src_play_speed, 0.0f);
     
     PageEl *el = panel_area_get_el_by_id(session->gui.panels, "panel_quickref_play");
     Textbox *play_button = ((Button *)el->component)->tb;

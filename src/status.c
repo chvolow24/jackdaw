@@ -8,6 +8,7 @@
 
 *****************************************************************************************************************/
 
+#include "atomic.h"
 #include "color.h"
 #include "layout.h"
 /* #include "project.h" */
@@ -219,7 +220,13 @@ void status_stat_playspeed()
     Session *session = session_get();
     /* fprintf(stdout, "stat playspeed\n"); */
     char buf[64];
-    snprintf(buf, sizeof(buf), "Play speed: %0.3f", endpoint_read(&session->playback.play_speed_ep, NULL).float_v);
+    float value;
+    if (aldr(&session->source_mode.source_mode)) {
+        value = shared_float_read(&session->source_mode.src_play_speed);
+    } else {
+        value = endpoint_read(&session->playback.play_speed_ep, NULL).float_v;
+    }
+    snprintf(buf, sizeof(buf), "Play speed: %0.3f", value);
     status_set_statstr(buf);
     session->status_bar.draw_call = true;
 }

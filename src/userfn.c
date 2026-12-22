@@ -2931,7 +2931,8 @@ void user_tl_lock_view_to_playhead(void *nullarg)
 void user_source_play(void *nullarg)
 {
     Session *session = session_get();
-    if (session->source_mode.src_play_speed <= 0.0f) {
+    float src_play_speed = shared_float_read(&session->source_mode.src_play_speed);
+    if (src_play_speed <= 0.0f) {
 	float playspeed = playspeed_at_zoom(&session->source_mode.timeview, 1.0);
 	/* if (session->source_mode.timeview.sample_frames_per_pixel < SFPP_THRESHOLD) { */
 	/*     timeline_play_speed_set(session->source_mode.timeview.sample_frames_per_pixel / 100); */
@@ -2940,10 +2941,10 @@ void user_source_play(void *nullarg)
 	/* } */
 	/* timeline_play_speed_set(playspeed); */
 	/* session->source_mode.src_play_speed = 1.0f; */
-	session->source_mode.src_play_speed = playspeed;
+        shared_float_write(&session->source_mode.src_play_speed, playspeed);
 	transport_start_playback();
     } else {
-	session->source_mode.src_play_speed *= 2.0f;
+        shared_float_write(&session->source_mode.src_play_speed, src_play_speed * 2.0f);
 	status_stat_playspeed();
     }
 }
@@ -2951,20 +2952,20 @@ void user_source_play(void *nullarg)
 void user_source_pause(void *nullarg)
 {
     Session *session = session_get();
-    session->source_mode.src_play_speed = 0;
+    shared_float_write(&session->source_mode.src_play_speed, 0.0f);
     transport_stop_playback();
 }
 
 void user_source_rewind(void *nullarg)
 {
     Session *session = session_get();
-    if (session->source_mode.src_play_speed >= 0.0f) {
+    float src_play_speed = shared_float_read(&session->source_mode.src_play_speed);
+    if (src_play_speed >= 0.0f) {
 	float playspeed = playspeed_at_zoom(&session->source_mode.timeview, -1.0);
-        log_tmp(LOG_DEBUG,"Ok source playspeed; %f\n", playspeed);
-	session->source_mode.src_play_speed = playspeed;
+        shared_float_write(&session->source_mode.src_play_speed, playspeed);
 	transport_start_playback();
     } else {
-	session->source_mode.src_play_speed *= 2.0f;
+        shared_float_write(&session->source_mode.src_play_speed, src_play_speed * 2);
 	status_stat_playspeed();
     }
 }
@@ -2973,8 +2974,7 @@ void user_source_play_slow(void *nullarg)
 {
     Session *session = session_get();
     float playspeed = playspeed_at_zoom(&session->source_mode.timeview, SLOW_PLAYBACK_SPEED);
-    session->source_mode.src_play_speed = playspeed;
-    /* fprintf(stderr, "Src playspeed: %f\n", playspeed); */
+    shared_float_write(&session->source_mode.src_play_speed, playspeed);
     status_stat_playspeed();
     transport_start_playback();
 }
@@ -2984,7 +2984,7 @@ void user_source_rewind_slow(void *nullarg)
     Session *session = session_get();
     /* session->source_mode.src_play_speed = -1 * SLOW_PLAYBACK_SPEED; */
     float playspeed = playspeed_at_zoom(&session->source_mode.timeview, -SLOW_PLAYBACK_SPEED);
-    session->source_mode.src_play_speed = playspeed;
+    shared_float_write(&session->source_mode.src_play_speed, playspeed);
     /* fprintf(stderr, "Src playspeed (rewind): %f\n", playspeed); */
     status_stat_playspeed();
     transport_start_playback();

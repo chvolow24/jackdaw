@@ -8,7 +8,8 @@ enum log_level {
     LOG_ERROR,
     LOG_WARN,
     LOG_INFO,
-    LOG_DEBUG
+    LOG_DEBUG,
+    NUM_LOG_LEVELS
 };
 
 /* Write to a thread-specific log in tmp directory */

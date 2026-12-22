@@ -10,6 +10,8 @@
 #include <sys/time.h>
 #include <unistd.h>
 
+static enum log_level PRINT_LOGLEVEL = LOG_WARN;
+
 static FILE *logfile[NUM_JDAW_THREADS] = {0};
 static char logfile_path[NUM_JDAW_THREADS][1024];
 /* pthread_mutex_t log_mutex; */
@@ -41,6 +43,17 @@ const char *log_level_str(enum log_level level)
 
 void log_init()
 {
+    const char *print_loglevel = getenv("LOG_LEVEL");
+    if (!print_loglevel) print_loglevel = getenv("LOGLEVEL");
+    if (print_loglevel) {
+        for (enum log_level l=0; l<NUM_LOG_LEVELS; l++) {
+            if (strcmp(log_level_str(l), print_loglevel) == 0) {
+                PRINT_LOGLEVEL = l;
+                break;
+            }
+        }
+    }
+
     for (int i=0; i<NUM_JDAW_THREADS; i++) {
 	snprintf(logfile_path[i], sizeof(logfile_path[i]), "%s/jackdaw_exec_%s.log", system_tmp_dir(), get_thread_name(i));
 	logfile[i] = fopen(logfile_path[i], "w");
@@ -86,9 +99,11 @@ void log_tmp(enum log_level level, char *fmt, ...)
     va_list ap1, ap2;
     va_start(ap1, fmt);
     va_copy(ap2, ap1);
-    /* if (level <= LOG_WARN) { */
-    /*     vfprintf(stderr, fmt, ap1); */
-    /* } */
+    #ifndef TESTBUILD
+    if (level <= LOG_WARN) {
+        vfprintf(stderr, fmt, ap1);
+    }
+    #endif
 
     enum jdaw_thread thread = current_thread();
     if (thread < NUM_JDAW_THREADS && logfile[thread]) {
@@ -99,10 +114,12 @@ void log_tmp(enum log_level level, char *fmt, ...)
 	/* va_start(ap, fmt); */
 	/* vfprintf(stderr, fmt, ap); */
 	fflush(logfile[thread]);
-        FILE *printfile  = stdout;
-        if (level <= LOG_WARN) printfile = stderr;
-        fprintf(printfile, "(%s) %s [%s]: ", log_level_str(level), timestamp_loc, get_thread_name(thread));
-	vfprintf(printfile, fmt, ap2);
+        if (level <= PRINT_LOGLEVEL) {
+            FILE *printfile  = stdout;
+            if (level <= LOG_WARN) printfile = stderr;
+            fprintf(printfile, "(%s) %s [%s]: ", log_level_str(level), timestamp_loc, get_thread_name(thread));
+            vfprintf(printfile, fmt, ap2);
+        }
     } else {
 	char buffer[255] = {0};
 	vsnprintf(buffer, 255, fmt, ap2);

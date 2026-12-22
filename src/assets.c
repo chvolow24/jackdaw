@@ -59,11 +59,10 @@ char *asset_get_abs_path_linux(const char *relative_path)
 
 char *asset_get_abs_path(const char *relative_path)
 {
-    char *ret;
     #ifdef TESTBUILD
     goto dev_build;
     #elif defined(__APPLE__) && defined(__MACH__)
-    ret = asset_get_abs_path_macos(relative_path);
+    char *ret = asset_get_abs_path_macos(relative_path);
     if (!ret) goto dev_build;
     else return ret;
     #elif defined (__linux__)

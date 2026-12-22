@@ -62,17 +62,17 @@ Window *window_create(int w, int h, const char *name)
     window->dpi_scale_factor = (double) rw / ww;
     
     if (window->dpi_scale_factor == 0 || window->dpi_scale_factor != (double) rh / wh) {
-        fprintf(stderr, "Error setting scale factor: %s", SDL_GetError());
-        exit(1);
+        log_tmp(LOG_WARN, "Error setting scale factor: %s; falling back to 1\n", SDL_GetError());
+        window->dpi_scale_factor = 1.0;
     }
+    log_tmp(LOG_INFO, "DPI scale factor set to: %f\n", window->dpi_scale_factor);
     window->win = win;
     window->rend = rend;
     window->w_pix = w * window->dpi_scale_factor;
     window->h_pix = h * window->dpi_scale_factor;
+    log_tmp(LOG_INFO, "Window dimensions (pixels): %dx%d\n", window->w_pix, window->h_pix);
 
     window->zoom_scale_factor = 1.0f;
-    /* window->canvas_src.x = 0; */
-    /* window->canvas_src.y = 0; */
     window->canvas_src.w = window->w_pix;
     window->canvas_src.h = window->h_pix;
 
@@ -86,17 +86,6 @@ Window *window_create(int w, int h, const char *name)
 	fprintf(stderr, "Error: failed to create canvas texture. %s\n", SDL_GetError());
 	exit(1);
     }
-
-    /* window->i_state = 0; */
-    
-    /* window->std_font = NULL; */
-    /* window->bold_font = NULL; */
-    /* window->layout = NULL; */
-    /* window->num_menus = 0; */
-    /* window->num_modes = 0; */
-    /* window->num_modals = 0; */
-    /* window->active_tab_view = NULL; */
-    /* window->active_page = NULL; */
     
     SDL_SetRenderDrawBlendMode(window->rend, SDL_BLENDMODE_BLEND);
 

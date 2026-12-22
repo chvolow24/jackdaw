@@ -708,7 +708,7 @@ void menu_translate(Menu *menu, int translate_x, int translate_y)
 
 void menu_draw(Menu *menu)
 {
-    int itemh_pixels = 0;
+    /* int itemh_pixels = 0; */
     SDL_Renderer *rend = menu->window->rend;
     
     SDL_SetRenderDrawColor(rend, sdl_color_expand(menu_std_clr_bckgrnd));
@@ -742,11 +742,9 @@ void menu_draw(Menu *menu)
 
 	    for (int k=0; k<sctn->num_items; k++) {
 		MenuItem *item = sctn->items[k];
-	        if (k == 0) {   
-		    itemh_pixels= item->layout->rect.h;
-		}
-		/* draw_layout(menu->window, item->annot_tb->layout); */
-		/* if (item->selected) { */
+	        /* if (k == 0) {    */
+		/*     itemh_pixels= item->layout->rect.h; */
+		/* } */
 		if (i == menu->sel_col && j == col->sel_sctn && k == sctn->sel_item) {
 		    SDL_SetRenderDrawColor(menu->window->rend, sdl_color_expand(menu_std_clr_highlight));
 		    geom_fill_rounded_rect(menu->window->rend, &item->layout->rect, MENU_STD_CORNER_RAD);

@@ -86,9 +86,9 @@ void log_tmp(enum log_level level, char *fmt, ...)
     va_list ap1, ap2;
     va_start(ap1, fmt);
     va_copy(ap2, ap1);
-    if (level <= LOG_WARN) {
-        vfprintf(stderr, fmt, ap1);
-    }
+    /* if (level <= LOG_WARN) { */
+    /*     vfprintf(stderr, fmt, ap1); */
+    /* } */
 
     enum jdaw_thread thread = current_thread();
     if (thread < NUM_JDAW_THREADS && logfile[thread]) {
@@ -99,6 +99,10 @@ void log_tmp(enum log_level level, char *fmt, ...)
 	/* va_start(ap, fmt); */
 	/* vfprintf(stderr, fmt, ap); */
 	fflush(logfile[thread]);
+        FILE *printfile  = stdout;
+        if (level <= LOG_WARN) printfile = stderr;
+        fprintf(printfile, "(%s) %s [%s]: ", log_level_str(level), timestamp_loc, get_thread_name(thread));
+	vfprintf(printfile, fmt, ap2);
     } else {
 	char buffer[255] = {0};
 	vsnprintf(buffer, 255, fmt, ap2);

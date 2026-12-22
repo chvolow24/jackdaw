@@ -49,7 +49,7 @@ typedef struct clip {
     char name[MAX_NAMELENGTH];
     bool deleted;
     uint8_t channels;
-    uint32_t len_sframes;
+    _Atomic uint32_t len_sframes;
     /* ClipRef *refs[MAX_CLIP_REFS]; */
     /* uint16_t num_refs; */
     

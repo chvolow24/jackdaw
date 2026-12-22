@@ -157,7 +157,8 @@ static float get_track_mixdown_chunk(Track *track, float *restrict L, float *res
 		case MIDI_OUT_SYNTH: {
 		    Synth *synth = track->midi_out;
 		    if (session->midi_io.monitor_synth == synth) {
-			int32_t loc_start_pos = track->tl->play_pos_sframes < start_pos_sframes ? track->tl->play_pos_sframes : start_pos_sframes;
+                        /* TODO: reason for 'loc_start_pos' and reimplement */
+			/* int32_t loc_start_pos = track->tl->play_pos_sframes < start_pos_sframes ? track->tl->play_pos_sframes : start_pos_sframes; */
 			synth_enqueue_midi(
 			    synth,
 			    events,

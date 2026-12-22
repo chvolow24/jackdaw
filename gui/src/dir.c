@@ -204,7 +204,7 @@ DirPath *dirpath_open(const char *dirpath)
 		}
 	    } 
 
-	    char *tail = path_get_tail((char *)subdir->path);
+	    const char *tail = path_get_tail((char *)subdir->path);
 	    if (strncmp(tail, ".", 1) == 0 && strncmp(tail, "..", 2) !=0)  {
 		subdir->hidden = true;
 	    }

@@ -423,7 +423,7 @@ void audioconn_close(AudioConn *conn)
     case AUDIO_CONN_PD:
 	break;
     case AUDIO_CONN_JDAW_OUT:
-	jdaw_conn_close(conn->obj);
+	/* jdaw_conn_close(conn->obj); */
 	break;
     }    
     conn->open = false;

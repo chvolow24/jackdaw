@@ -1240,7 +1240,9 @@ void track_solomute(Track *track)
     track->solo_muted = true;
     textbox_set_background_color(track->tb_solo_button, &colors.mute_red);
     if (track->synth)
-	synth_clear_all(track->synth);
+        /* TODO: test */
+        synth_request_silence(track->synth);
+	/* synth_clear_all(track->synth); */
 }
 void track_unsolomute(Track *track)
 {

@@ -109,13 +109,15 @@ void log_tmp(enum log_level level, char *fmt, ...)
 
     enum jdaw_thread thread = current_thread();
     if (thread < NUM_JDAW_THREADS && logfile[thread]) {
-	const char *timestamp_loc = timestamp();
 	/* fprintf(stderr, "(%s) %s [%s]:f ", log_level_str(level), timestamp_loc, get_thread_name(thread)); */
-	fprintf(logfile[thread], "(%s) %s [%s]: ", log_level_str(level), timestamp_loc, get_thread_name(thread));
-	vfprintf(logfile[thread], fmt, ap2);
+        if (level < LOG_DEBUG) {
+            const char *timestamp_loc = timestamp();
+            fprintf(logfile[thread], "(%s) %s [%s]: ", log_level_str(level), timestamp_loc, get_thread_name(thread));
+            vfprintf(logfile[thread], fmt, ap2);
 	/* va_start(ap, fmt); */
 	/* vfprintf(stderr, fmt, ap); */
-	fflush(logfile[thread]);
+            fflush(logfile[thread]);
+        }
         if (level <= PRINT_LOGLEVEL) {
             FILE *printfile  = stdout;
             if (level <= LOG_WARN) printfile = stderr;

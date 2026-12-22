@@ -2960,6 +2960,7 @@ void user_source_rewind(void *nullarg)
     Session *session = session_get();
     if (session->source_mode.src_play_speed >= 0.0f) {
 	float playspeed = playspeed_at_zoom(&session->source_mode.timeview, -1.0);
+        log_tmp(LOG_DEBUG,"Ok source playspeed; %f\n", playspeed);
 	session->source_mode.src_play_speed = playspeed;
 	transport_start_playback();
     } else {

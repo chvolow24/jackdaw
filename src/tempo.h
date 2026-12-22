@@ -150,7 +150,7 @@ typedef struct click_track {
     SDL_Rect *right_console_rect;
     SDL_Rect *right_colorbar_rect;
 
-    bool muted;
+    _Atomic bool muted;
     enum ts_end_bound_behavior end_bound_behavior;
 
     /* Settings GUI objs */

@@ -56,6 +56,8 @@ void delay_line_init(DelayLine *dl, uint32_t sample_rate)
 	/* NULL, NULL, delay_line_len_dsp_cb, */
 	(void *)dl, NULL, &dl->effect->page, "track_settings_delay_time_slider");
     endpoint_set_allowed_range(&dl->len_ep, (Value){.int16_v=0}, (Value){.int16_v=1000});
+    endpoint_set_default_value(&dl->len_ep, (Value){.int16_v=300});
+    endpoint_write_default(&dl->len_ep);
     endpoint_set_label_fn(&dl->len_ep, label_msec);
     api_endpoint_register(&dl->len_ep, &dl->effect->api_node);
 
@@ -71,6 +73,8 @@ void delay_line_init(DelayLine *dl, uint32_t sample_rate)
 	/* delay_line_amp_gui_cb, NULL, NULL, */
 	(void *)dl, NULL, &dl->effect->page, "track_settings_delay_amp_slider");
     endpoint_set_allowed_range(&dl->amp_ep, (Value){.double_v=0.0}, (Value){.double_v=0.99});
+    endpoint_set_default_value(&dl->amp_ep, (Value){.double_v=0.2});
+    endpoint_write_default(&dl->amp_ep);
     endpoint_set_label_fn(&dl->amp_ep, label_amp_to_dbstr);
     api_endpoint_register(&dl->amp_ep, &dl->effect->api_node);
     

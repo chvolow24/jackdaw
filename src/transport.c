@@ -107,12 +107,8 @@ void transport_record_callback(void* user_data, uint8_t *stream, int len)
     }
  }
 
-static void get_source_mode_chunk(float *restrict dst_L, float *restrict dst_R, uint32_t len_sframes, int32_t start_pos_sframes, float step)
+static void get_source_mode_chunk(float *restrict dst_LR, uint32_t len_sframes, int32_t start_pos_sframes, float step)
  {
-     /* float *chunk = malloc(sizeof(float) * len_sframes); */
-     /* if (!chunk) { */
-     /* 	 fprintf(stderr, "Error: unable to allocate chunk from source clip\n"); */
-     /* } */
      Session *session = session_get();
      Clip *clip = NULL;
      if (session->source_mode.src_clip_type == CLIP_AUDIO) {
@@ -126,14 +122,14 @@ static void get_source_mode_chunk(float *restrict dst_L, float *restrict dst_R, 
      for (uint32_t i=0; i<len_sframes; i++) {
 	 int src_i = (int) (i * step + start_pos_sframes);
 	 if (src_i < clip->len_sframes && src_i > 0) {
-	     dst_L[i] = clip->L[src_i];
+	     dst_LR[i * 2] = clip->L[src_i];
 	     if (clip->channels == 2)
-		 dst_R[i] = clip->R[src_i];
+		 dst_LR[i * 2 + 1] = clip->R[src_i];
 	     else
-		 dst_R[i] = clip->L[src_i];
+		 dst_LR[i * 2 + 1] = clip->L[src_i];
 	 } else {
-	     dst_L[i] = 0.0f;
-	     dst_R[i] = 0.0f;
+             dst_LR[i * 2] = 0.0f;
+             dst_LR[i * 2 + 1] = 0.0f;
 	 }
      }
  }
@@ -164,9 +160,8 @@ void transport_playback_callback(void* user_data, uint8_t* stream, int len)
     /* Gather data from timeline, generated in DSP threadfn */
     if (aldr(&session->playback.playing)) {
 	if (session->source_mode.source_mode) {
-            /* TODO: restore source mode! */
-	    /* get_source_mode_chunk(chunk_L, chunk_R, len_sframes, session->source_mode.src_play_pos_sframes, session->source_mode.src_play_speed); */
-	    /* get_source_mode_chunk(1, chunk_R, len_sframes, session->source_mode.src_play_pos_sframes, session->source_mode.src_play_speed); */
+	    get_source_mode_chunk(chunk_LR, len_sframes, session->source_mode.src_play_pos_sframes, session->source_mode.src_play_speed);
+            has_playback = true;
 	} else {
             /* float interleaved[stream_len_samples]; */
             int ret = lfqueue_try_dequeue(
@@ -233,7 +228,11 @@ void transport_playback_callback(void* user_data, uint8_t* stream, int len)
     if (session->source_mode.source_mode && session->source_mode.src_clip_type == CLIP_AUDIO) {
 	Clip *clip = session->source_mode.src_clip;
 	if (clip) {
-	    session->source_mode.src_play_pos_sframes += session->source_mode.src_play_speed * len_sframes;
+            log_tmp(LOG_DEBUG, "Src play pos sframes += %f * %d\n", session->source_mode.src_play_speed, len_sframes);
+            log_tmp(LOG_DEBUG, "%d -> \n", session->source_mode.src_play_pos_sframes);
+            atomic_fetch_add(&session->source_mode.src_play_pos_sframes, session->source_mode.src_play_speed * (int32_t)len_sframes);
+	    /* session->source_mode.src_play_pos_sframes += session->source_mode.src_play_speed * (int32_t)len_sframes; */
+            log_tmp(LOG_DEBUG, "-> %d\n", session->source_mode.src_play_pos_sframes);
 	    /* session->source_mode.src_play_pos_sframes += round(session->source_mode.src_play_speed * stream_len_samples / clip->channels);	     */
 	    if (session->source_mode.src_play_pos_sframes < 0) {
 		session->source_mode.src_play_pos_sframes = 0;

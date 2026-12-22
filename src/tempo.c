@@ -9,8 +9,10 @@
 *****************************************************************************************************************/
 
 #include "dsp_utils.h"
+#include "endpoint.h"
 #include "endpoint_callbacks.h"
 #include "midi_objs.h"
+#include "page.h"
 #include "text.h"
 #include "thread_safety.h"
 #include "assets.h"
@@ -1030,13 +1032,15 @@ ClickTrack *timeline_add_click_track(Timeline *tl)
 	JDAW_FLOAT,
 	"metro_vol",
 	"undo/redo adj metronome vol",
-	JDAW_THREAD_MAIN,
+	JDAW_THREAD_DSP,
 	component_gui_cb, NULL, NULL,
 	(void *)&t->metronome_vol_slider, (void *)tl, NULL, NULL);
     endpoint_set_allowed_range(
 	&t->metronome.vol_ep,
 	(Value){.float_v = 0.0f},
 	(Value){.float_v = TRACK_VOL_MAX});
+    endpoint_set_default_value(&t->metronome.vol_ep, (Value){.float_v = 1.0f});
+    endpoint_write_default(&t->metronome.vol_ep);
 
     endpoint_init(
 	&t->end_bound_behavior_ep,

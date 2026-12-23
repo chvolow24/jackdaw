@@ -311,14 +311,14 @@ static void *transport_dsp_threadfn(void *arg)
 	}
 	memset(dL + len, 0, sizeof(float) * len);
 	memset(dR + len, 0, sizeof(float) * len);
-	double complex lfreq[len * 2];
-	double complex rfreq[len * 2];
-
-	FFTf(dL, lfreq, len * 2);
-	FFTf(dR, rfreq, len * 2);
-
-	get_magnitude(lfreq, tl->proj->output_L_freq, len);
-	get_magnitude(rfreq, tl->proj->output_R_freq, len);
+        double complex freq[len * 2];
+        FFTf(dL, freq, len * 2);
+        double dst[len];
+        get_magnitude(freq, dst, len);
+        shared_double_arr_write(&tl->proj->output_L_freq, dst, len);
+        FFTf(dR, freq, len * 2);
+        get_magnitude(freq, dst, len);
+        shared_double_arr_write(&tl->proj->output_R_freq, dst, len);
 
 	/* End processing */
 	if (transport_performance_logging) {

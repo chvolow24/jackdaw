@@ -44,6 +44,7 @@
 #include "project.h"
 #include "prompt_user.h"
 #include "session.h"
+#include "shared_fixed_array.h"
 #include "status.h"
 #include "synth.h"
 #include "text.h"
@@ -281,10 +282,6 @@ void project_deinit(Project *proj)
         free(proj->output_L);
     if (proj->output_R)
         free(proj->output_R);
-    if (proj->output_L_freq)
-        free(proj->output_L_freq);
-    if (proj->output_R_freq)
-        free(proj->output_R_freq);
 }
 
 void project_reset_tl_label(Project *proj)
@@ -352,10 +349,11 @@ int project_init(
 
     proj->output_L = malloc(sizeof(float) * fourier_len_sframes);
     proj->output_R = malloc(sizeof(float) * fourier_len_sframes);
-    proj->output_L_freq = malloc(sizeof(double) * fourier_len_sframes);
-    proj->output_R_freq  = malloc(sizeof(double) * fourier_len_sframes);
     memset(proj->output_L, '\0', sizeof(float) * fourier_len_sframes);
     memset(proj->output_R, '\0', sizeof(float) * fourier_len_sframes);
+
+    shared_double_arr_init(proj->output_L_freq, fourier_len_sframes);
+    shared_double_arr_init(proj->output_R_freq, fourier_len_sframes);
 
     envelope_follower_set_times_msec(&proj->output_L_ef, ENV_F_STD_ATTACK_MSEC, ENV_F_STD_RELEASE_MSEC, sample_rate);
     envelope_follower_set_times_msec(&proj->output_R_ef, ENV_F_STD_ATTACK_MSEC, ENV_F_STD_RELEASE_MSEC, sample_rate);

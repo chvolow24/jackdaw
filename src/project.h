@@ -410,8 +410,8 @@ typedef struct project {
     /* Output buffers */
     float *output_L;
     float *output_R;
-    double *output_L_freq;
-    double *output_R_freq;
+    SharedDoubleMax8192 output_L_freq;
+    SharedDoubleMax8192 output_R_freq;
     EnvelopeFollower output_L_ef;
     EnvelopeFollower output_R_ef;
 } Project;

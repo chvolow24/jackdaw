@@ -734,9 +734,9 @@ static void session_init_source_area(Page *source_area, Session *session)
 static void session_init_output_spectrum(Page *output_spectrum, Session *session)
 {
     
-    double *arrays[] = {
-	session->proj.output_L_freq,
-	session->proj.output_R_freq
+    SharedDoubleMax8192 *arrays[] = {
+	&session->proj.output_L_freq,
+	&session->proj.output_R_freq
     };
     int lens[] = {
 	session->proj.fourier_len_sframes,
@@ -744,18 +744,12 @@ static void session_init_output_spectrum(Page *output_spectrum, Session *session
     };
 
     SDL_Color *plot_colors[] = {&colors.freq_L, &colors.freq_R, &colors.white};
-    PageElParams p;
-    p.freqplot_p.darrays = arrays;
-    p.freqplot_p.num_darrays = 2;
-    p.freqplot_p.darray_lens = lens;
-    p.freqplot_p.farrays = NULL;
-    p.freqplot_p.num_farrays = 0;
+    PageElParams p = {0};
+    p.freqplot_p.shared_double_arrs = arrays;
+    p.freqplot_p.num_shared_double_arrs = 2;
+    p.freqplot_p.shared_double_arr_lens = lens;
     p.freqplot_p.darray_colors = plot_colors;
-    p.freqplot_p.farray_colors = NULL;
-    p.freqplot_p.shared_double_arr_colors = NULL;
-    p.freqplot_p.shared_double_arrs = NULL;
-    p.freqplot_p.shared_double_arr_lens = NULL;
-    p.freqplot_p.num_shared_double_arrs = 0;
+    p.freqplot_p.shared_double_arr_colors = plot_colors;
     p.freqplot_p.min_freq_hz = 40;
     p.freqplot_p.max_freq_hz = (double)session->proj.sample_rate / 2;
 

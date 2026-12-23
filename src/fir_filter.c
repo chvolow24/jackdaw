@@ -391,6 +391,9 @@ void filter_deinit(FIRFilter *filter)
     if (filter->overlap_buffer_R) {
 	free(filter->overlap_buffer_R);
     }
+    shared_double_arr_deinit(filter->output_freq_mag_L);
+    shared_double_arr_deinit(filter->output_freq_mag_R);
+    shared_double_arr_deinit(filter->frequency_response_mag);
 }
 
 

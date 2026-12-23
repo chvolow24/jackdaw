@@ -282,6 +282,10 @@ void project_deinit(Project *proj)
         free(proj->output_L);
     if (proj->output_R)
         free(proj->output_R);
+
+    shared_double_arr_deinit(proj->output_L_freq);
+    shared_double_arr_deinit(proj->output_R_freq);
+
 }
 
 void project_reset_tl_label(Project *proj)

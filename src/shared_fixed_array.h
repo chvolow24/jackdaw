@@ -53,41 +53,41 @@ typedef union shared_float_max_8192 {
 } SharedFloatMax8192;
 
 #define shared_double_arr_deinit(shared_double_obj)     \
-    free(shared_double_obj.sdptr;                       \
+    free((shared_double_obj).sdptr);                       
 
 
 #define shared_double_arr_init(shared_double_obj, _len)                 \
     switch (_len) {                                                    \
     case 64:                                                            \
-        shared_double_obj.sdptr = malloc(sizeof(SharedDouble64));     \
+        shared_double_obj.sdptr = calloc(1, sizeof(SharedDouble64));     \
         shared_double64_init(shared_double_obj.sdptr);                  \
         break;                                                          \
     case 128:                                                           \
-        shared_double_obj.sdptr = malloc(sizeof(SharedDouble128));    \
+        shared_double_obj.sdptr = calloc(1, sizeof(SharedDouble128));    \
         shared_double128_init(shared_double_obj.sdptr);                 \
         break;                                                          \
     case 256:                                                           \
-        shared_double_obj.sdptr = malloc(sizeof(SharedDouble256));    \
+        shared_double_obj.sdptr = calloc(1, sizeof(SharedDouble256));    \
         shared_double256_init(shared_double_obj.sdptr);                 \
         break;                                                          \
     case 512:                                                           \
-        shared_double_obj.sdptr = malloc(sizeof(SharedDouble512));    \
+        shared_double_obj.sdptr = calloc(1, sizeof(SharedDouble512));    \
         shared_double512_init(shared_double_obj.sdptr);                 \
         break;                                                          \
     case 1024:                                                          \
-        shared_double_obj.sdptr = malloc(sizeof(SharedDouble1024));   \
+        shared_double_obj.sdptr = calloc(1, sizeof(SharedDouble1024));   \
         shared_double1024_init(shared_double_obj.sdptr);                \
         break;                                                          \
     case 2048:                                                          \
-        shared_double_obj.sdptr = malloc(sizeof(SharedDouble2048));   \
+        shared_double_obj.sdptr = calloc(1, sizeof(SharedDouble2048));   \
         shared_double2048_init(shared_double_obj.sdptr);                \
         break;                                                          \
     case 4096:                                                          \
-        shared_double_obj.sdptr = malloc(sizeof(SharedDouble4096));   \
+        shared_double_obj.sdptr = calloc(1, sizeof(SharedDouble4096));   \
         shared_double4096_init(shared_double_obj.sdptr);                \
         break;                                                          \
     case 8192:                                                          \
-        shared_double_obj.sdptr = malloc(sizeof(SharedDouble8192));   \
+        shared_double_obj.sdptr = calloc(1, sizeof(SharedDouble8192));   \
         shared_double8192_init(shared_double_obj.sdptr);                \
         break;                                                          \
     }                                                                   \

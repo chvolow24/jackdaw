@@ -292,6 +292,9 @@ void eq_deinit(EQ *eq)
 	label_destroy(ctrl->label);
     }
     iir_group_deinit(&eq->group);
+    shared_double_arr_deinit(eq->output_freq_mag_L);
+    shared_double_arr_deinit(eq->output_freq_mag_R);
+    
     if (eq->fp) waveform_destroy_freq_plot(eq->fp);
     
 }

@@ -142,41 +142,7 @@ static void selected_filter_active_dsp_cb(Endpoint *ep)
 void eq_init(EQ *eq)
 {
     eq->output_freq_mag_len = eq->effect->effect_chain->chunk_len_sframes * 2;
-    switch (eq->output_freq_mag_len) {
-    case 64:
-        shared_double64_init(&eq->output_freq_mag_L.sd64);
-        shared_double64_init(&eq->output_freq_mag_R.sd64);
-        break;
-    case 128:
-        shared_double128_init(&eq->output_freq_mag_L.sd128);
-        shared_double128_init(&eq->output_freq_mag_R.sd128);
-        break;
-    case 256:
-        shared_double256_init(&eq->output_freq_mag_L.sd256);
-        shared_double256_init(&eq->output_freq_mag_R.sd256);
-        break;
-    case 512:
-        shared_double512_init(&eq->output_freq_mag_L.sd512);
-        shared_double512_init(&eq->output_freq_mag_R.sd512);
-        break;
-    case 1024:
-        shared_double1024_init(&eq->output_freq_mag_L.sd1024);
-        shared_double1024_init(&eq->output_freq_mag_R.sd1024);
-        break;
-    case 2048:
-        shared_double2048_init(&eq->output_freq_mag_L.sd2048);
-        shared_double2048_init(&eq->output_freq_mag_R.sd2048);
-        break;
-    case 4096:
-        shared_double4096_init(&eq->output_freq_mag_L.sd4096);
-        shared_double4096_init(&eq->output_freq_mag_R.sd4096);
-        break;
-    case 8192:
-        shared_double8192_init(&eq->output_freq_mag_L.sd8192);
-        shared_double8192_init(&eq->output_freq_mag_R.sd8192);
-        break;        
-    }
-
+    shared_double_arr_init(eq->output_freq_mag_L, eq->output_freq_mag_len);
     double nsub1 = (double)eq->effect->effect_chain->chunk_len_sframes - 1;
     iir_group_init(&eq->group, EQ_DEFAULT_NUM_FILTERS, 2, EQ_DEFAULT_CHANNELS); /* STEREO, BIQUAD */
 

@@ -404,42 +404,42 @@ void waveform_draw_freq_plot(struct freq_plot *fp)
         SDL_Color *color = fp->shared_double_arr_colors[i];
         switch (len) {
         case 64: {
-            double64 d = shared_double64_read(&arr->sd64);
+            double64 d = shared_double64_read(arr->sdptr);
             waveform_draw_logscale(fp, d.arr, NULL, len, color);
         }
             break;
         case 128: {
-            double128 d = shared_double128_read(&arr->sd128);
+            double128 d = shared_double128_read(arr->sdptr);
             waveform_draw_logscale(fp, d.arr, NULL, len, color);
         }
             break;
         case 256: {
-            double256 d = shared_double256_read(&arr->sd256);
+            double256 d = shared_double256_read(arr->sdptr);
             waveform_draw_logscale(fp, d.arr, NULL, len, color);
         }
             break;
         case 512: {
-            double512 d = shared_double512_read(&arr->sd512);
+            double512 d = shared_double512_read(arr->sdptr);
             waveform_draw_logscale(fp, d.arr, NULL, len, color);
         }
             break;
         case 1024: {
-            double1024 d = shared_double1024_read(&arr->sd1024);
+            double1024 d = shared_double1024_read(arr->sdptr);
             waveform_draw_logscale(fp, d.arr, NULL, len, color);
         }
             break;
         case 2048: {
-            double2048 d = shared_double2048_read(&arr->sd2048);
+            double2048 d = shared_double2048_read(arr->sdptr);
             waveform_draw_logscale(fp, d.arr, NULL, len, color);
         }
             break;
         case 4096: {
-            double4096 d = shared_double4096_read(&arr->sd4096);
+            double4096 d = shared_double4096_read(arr->sdptr);
             waveform_draw_logscale(fp, d.arr, NULL, len, color);
         }
             break;
         case 8192: {
-            double8192 d = shared_double8192_read(&arr->sd8192);
+            double8192 d = shared_double8192_read(arr->sdptr);
             waveform_draw_logscale(fp, d.arr, NULL, len, color);
         }
             break;

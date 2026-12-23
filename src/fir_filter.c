@@ -296,9 +296,6 @@ void filter_set_params(FIRFilter *filter, FilterType type, double cutoff_ctrl, d
     double freq_response_mag[filter->frequency_response_len / 2];
     get_magnitude(filter->frequency_response, freq_response_mag, filter->frequency_response_len / 2);
     shared_double_arr_write(&filter->frequency_response_mag, freq_response_mag, filter->frequency_response_len / 2);
-    /* get_magnitude(filter->frequency_response, filter->frequency_response_mag, filter->frequency_response_len); */
-    /* pthread_mutex_unlock(&filter->lock); */
-    /* free(IR_zero_padded); */
 }
 
 void filter_set_arbitrary_IR(FIRFilter *filter, float *ir_in, int ir_len)

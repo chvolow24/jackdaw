@@ -142,7 +142,8 @@ static void selected_filter_active_dsp_cb(Endpoint *ep)
 void eq_init(EQ *eq)
 {
     eq->output_freq_mag_len = eq->effect->effect_chain->chunk_len_sframes * 2;
-    shared_double_arr_init(eq->output_freq_mag_L, eq->output_freq_mag_len);
+    shared_double_arr_init(eq->output_freq_mag_L, eq->output_freq_mag_len / 2);
+    shared_double_arr_init(eq->output_freq_mag_R, eq->output_freq_mag_len / 2);
     double nsub1 = (double)eq->effect->effect_chain->chunk_len_sframes - 1;
     iir_group_init(&eq->group, EQ_DEFAULT_NUM_FILTERS, 2, EQ_DEFAULT_CHANNELS); /* STEREO, BIQUAD */
 

@@ -2,7 +2,9 @@
 #define JDAW_SHARED_FIXED_ARRAY_H
 
 #include "fixed_array.h"
+#include "log.h"
 #include "shared_value.h"
+#include "string.h"
 
 #define SHARED_FIXED_ARRAY_NUM_SLOTS 3
 
@@ -92,34 +94,34 @@ typedef union shared_float_max_8192 {
     shared_double_obj.len = _len;                                       \
 
 
-#define shared_double_arr_write(shared_double_ptr, src, len)            \
-    if (len != shared_double_ptr->len) {                                \
-        log_tmp(LOG_ERROR, "Attemting write of incorrect length to sd: %d (requested) vs %d (actual)\n", len, shared_double_ptr->len);\
+#define shared_double_arr_write(shared_double_ptr, src, _len)         \
+    if (_len != (shared_double_ptr)->len) {                                \
+        log_tmp(LOG_ERROR, "Attemting write of incorrect length to sd: %d (requested) vs %d (actual)\n", _len, (shared_double_ptr)->len);\
     }                                                                   \
-    switch (len) {                                                      \
+    switch (_len) {                                                      \
     case 64:                                                            \
-        shared_double64_write_from(shared_double_ptr->sdptr, src);      \
+        shared_double64_write_from((shared_double_ptr)->sdptr, src);      \
         break;                                                          \
     case 128:                                                           \
-        shared_double128_write_from(shared_double_ptr->sdptr, src);     \
+        shared_double128_write_from((shared_double_ptr)->sdptr, src);     \
         break;                                                          \
     case 256:                                                           \
-        shared_double256_write_from(shared_double_ptr->sdptr, src);     \
+        shared_double256_write_from((shared_double_ptr)->sdptr, src);     \
         break;                                                          \
     case 512:                                                           \
-        shared_double512_write_from(shared_double_ptr->sdptr, src);     \
+        shared_double512_write_from((shared_double_ptr)->sdptr, src);     \
         break;                                                          \
     case 1024:                                                          \
-        shared_double1024_write_from(shared_double_ptr->sdptr, src);    \
+        shared_double1024_write_from((shared_double_ptr)->sdptr, src);    \
         break;                                                          \
     case 2048:                                                          \
-        shared_double2048_write_from(shared_double_ptr->sdptr, src);    \
+        shared_double2048_write_from((shared_double_ptr)->sdptr, src);    \
         break;                                                          \
     case 4096:                                                          \
-        shared_double4096_write_from(shared_double_ptr->sdptr, src);    \
+        shared_double4096_write_from((shared_double_ptr)->sdptr, src);    \
         break;                                                          \
     case 8192:                                                          \
-        shared_double8192_write_from(shared_double_ptr->sdptr, src);    \
+        shared_double8192_write_from((shared_double_ptr)->sdptr, src);    \
         break;                                                          \
     }
 

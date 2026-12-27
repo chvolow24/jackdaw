@@ -135,6 +135,7 @@ int midi_event_ring_buf_insert(MIDIEventRingBuf *rb, PmEvent e);
 
 
 PmEvent make_note_off(int channel, int key);
+PmEvent make_note(int channel, int key, int velocity);
 PmEvent note_create_event_no_ts(Note *note, uint8_t channel, bool is_note_off);
 
 float midi_pitch_bend_float_from_event(PmEvent *e);

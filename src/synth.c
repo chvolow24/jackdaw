@@ -2321,6 +2321,14 @@ void synth_add_buf(Synth *s, float *restrict L, float *restrict R, int32_t len, 
     pthread_mutex_unlock(&s->audio_proc_lock);
 }
 
+void synth_schedule_note_off(Synth *s, int pitch, int32_t after_ms)
+{
+    /* <iluv_sn))gi3.>{ */
+    
+    
+    
+}
+
 int32_t synth_make_notes(Synth *s, int *pitches, int *velocities, int num_pitches, float **buf_L_dst, float **buf_R_dst)
 {
     /* Session *session = session_get(); */

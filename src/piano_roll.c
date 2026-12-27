@@ -123,7 +123,7 @@ struct piano_roll_state {
     bool active;
     /* TimeView tv; */
     TimeView *tl_tv;
-    MIDIClip *clip;
+    MIDIClip *_Atomic clip;
     ClipRef *cr;
     ClickTrack *ct;
     /* Note *grabbed_notes[MAX_GRABBED_NOTES]; */

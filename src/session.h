@@ -27,6 +27,7 @@
 #include "midi_io.h"
 #include "panel.h"
 #include "project.h"
+#include "schedule.h"
 #include "status.h"
 /* #include "synth.h" */
 #include "tempo.h"
@@ -169,6 +170,13 @@ struct queued_ops {
      each ep writer thread can queue user events (e.g. when
      an endpoint continuous change is terminated) */
     LFQueue queued_user_events[NUM_JDAW_THREADS];
+
+
+    /* Basic functions to be scheduled in realtime (approx)
+       Used for, e.g., scheduling note-offs from piano roll
+     */
+    ScheduledFn *main_thread_scheduled[MAX_SCHEDULED_FNS]; 
+    int num_scheduled_fns;
 };
 
 struct source_mode {    

@@ -5,9 +5,17 @@
 #include <string.h>
 #include "midi_objs.h"
 
+PmEvent make_note(int channel, int key, int velocity)
+{
+    PmEvent e = {0};
+    uint8_t status = 0x90 + channel;
+    e.message = Pm_Message(status, key, velocity);
+    return e;
+}
+
 PmEvent make_note_off(int channel, int key)
 {
-    PmEvent e;
+    PmEvent e = {0};
     uint8_t status = 0x80 + channel;
     e.message = Pm_Message(status, key, 0);
     return e;

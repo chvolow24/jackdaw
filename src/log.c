@@ -98,9 +98,10 @@ void log_tmp(enum log_level level, char *fmt, ...)
     #ifndef TESTBUILD
     if (level == LOG_DEBUG) return;
     #endif
-    va_list ap1, ap2;
+    va_list ap1, ap2, ap3;
     va_start(ap1, fmt);
     va_copy(ap2, ap1);
+    va_copy(ap3, ap1);
     #ifndef TESTBUILD
     if (level <= LOG_WARN) {
         vfprintf(stderr, fmt, ap1);
@@ -122,7 +123,7 @@ void log_tmp(enum log_level level, char *fmt, ...)
             FILE *printfile  = stdout;
             if (level <= LOG_WARN) printfile = stderr;
             fprintf(printfile, "(%s) [%s]: ", log_level_str(level), get_thread_name(thread));
-            vfprintf(printfile, fmt, ap2);
+            vfprintf(printfile, fmt, ap3);
         }
     } else {
 	char buffer[255] = {0};
@@ -131,6 +132,7 @@ void log_tmp(enum log_level level, char *fmt, ...)
     }
     va_end(ap1);
     va_end(ap2);
+    va_end(ap3);
     /* pthread_mutex_unlock(&log_mutex); */
 }
 

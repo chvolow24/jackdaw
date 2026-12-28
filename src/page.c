@@ -533,6 +533,7 @@ void page_el_set_params(PageEl *el, PageElParams params, Page *page)
 	el->component = (void *)waveform_create(
 	    el->layout,
 	    params.waveform_p.channels,
+            params.waveform_p.shared_float_channels,
 	    params.waveform_p.type,
 	    params.waveform_p.num_channels,
 	    params.waveform_p.len,

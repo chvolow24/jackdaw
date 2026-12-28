@@ -185,7 +185,9 @@ static void session_init_output_panel(Page *output, Session *session)
     p.waveform_p.num_channels = 1;
     p.waveform_p.len = DEFAULT_FOURIER_LEN_SFRAMES;
     p.waveform_p.type = JDAW_FLOAT;
-    p.waveform_p.channels = output_L;
+    p.waveform_p.channels = NULL;
+    SharedFloatMax8192 *channels[] = {&session->proj.output_L};
+    p.waveform_p.shared_float_channels = channels;
     p.waveform_p.wd = NULL;
     page_add_el(
 	output,
@@ -194,7 +196,9 @@ static void session_init_output_panel(Page *output, Session *session)
 	"panel_out_wav_left",
 	"out_waveform_left");
 
-    p.waveform_p.channels = output_R;
+    channels[0] = &session->proj.output_R;
+    p.waveform_p.shared_float_channels = channels;
+
     page_add_el(
 	output,
 	EL_WAVEFORM,

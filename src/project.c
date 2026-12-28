@@ -349,22 +349,14 @@ int project_init(
     /* Initialize output */
     /* proj->output_len = chunk_size_sframes; */
 
-
-    proj->output_L = malloc(sizeof(float) * fourier_len_sframes);
-    proj->output_R = malloc(sizeof(float) * fourier_len_sframes);
-    memset(proj->output_L, '\0', sizeof(float) * fourier_len_sframes);
-    memset(proj->output_R, '\0', sizeof(float) * fourier_len_sframes);
+    shared_float_arr_init(proj->output_L, fourier_len_sframes);
+    shared_float_arr_init(proj->output_R, fourier_len_sframes);
 
     shared_double_arr_init(proj->output_L_freq, fourier_len_sframes);
     shared_double_arr_init(proj->output_R_freq, fourier_len_sframes);
     
-    shared_float_arr_init(proj->output_L, fourier_len_sframes);
-    shared_float_arr_init(proj->output_R, fourier_len_sframes);
-
     envelope_follower_set_times_msec(&proj->output_L_ef, ENV_F_STD_ATTACK_MSEC, ENV_F_STD_RELEASE_MSEC, sample_rate);
     envelope_follower_set_times_msec(&proj->output_R_ef, ENV_F_STD_ATTACK_MSEC, ENV_F_STD_RELEASE_MSEC, sample_rate);
-
-    
 
     /* strcpy(session->status_bar.errstr, "Uh oh! this is an call!\n"); */
     /* strcpy(session->status_bar.errorstr, "Ok error str\n"); */

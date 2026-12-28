@@ -230,9 +230,10 @@ DEP_BUILD_TARGETS := $(SDL2_BUILD_TARGET) $(SDL2_TTF_BUILD_TARGET) $(PORTMIDI_BU
 spsc_lfqueue:
 	@git submodule update --init --recursive spsc_lfqueue
 
-.PHONY: shared_value
+# .PHONY: shared_value
 shared_value:
-	@git submodule update --init --recursive shared_value
+	@echo "Doing nothing"
+	# @git submodule update --init --recursive shared_value
 
 # 'deps-ready' adds to compiler directives using module .pc files
 .PHONY: deps-ready

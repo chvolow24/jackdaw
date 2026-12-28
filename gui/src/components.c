@@ -9,6 +9,8 @@
 #include "layout.h"
 #include "log.h"
 #include "menu.h"
+#include "shared_fixed_array.h"
+#include "shared_value_decl.h"
 #include "status.h"
 #include "symbol.h"
 #include "text.h"
@@ -1003,6 +1005,7 @@ void symbol_radio_destroy(SymbolRadio *sr)
 Waveform *waveform_create(
     Layout *lt,
     void **channels,
+    SharedFloatMax8192 **shared_float_channels,
     ValType type,
     uint8_t num_channels,
     uint32_t len,
@@ -1010,11 +1013,21 @@ Waveform *waveform_create(
     SDL_Color *plot_color,
     WaveformData *wd)
 {
+    if (channels && shared_float_channels) {
+        error_exit("Misuse of waveform_create: supply 'channels' OR 'shared_float_channels'");
+    }
     Waveform *w = calloc(1, sizeof(Waveform));
     w->layout = lt;
-    w->channels = calloc(num_channels, sizeof(void *));
-    for (uint8_t i=0; i<num_channels; i++) {
-	w->channels[i] = channels[i];
+    if (channels) {
+        w->channels = calloc(num_channels, sizeof(void *));
+        for (uint8_t i=0; i<num_channels; i++) {
+            w->channels[i] = channels[i];
+        }
+    } else if (shared_float_channels) {
+        w->shared_float_channels = calloc(num_channels, sizeof(SharedFloatMax8192 *));
+        for (uint8_t i=0; i<num_channels; i++) {
+            w->shared_float_channels[i] = shared_float_channels[i];
+        }
     }
     w->type = type;
     w->num_channels = num_channels;
@@ -1027,7 +1040,8 @@ Waveform *waveform_create(
 
 void waveform_destroy(Waveform *w)
 {
-    free(w->channels);
+    if (w->channels) free(w->channels);
+    if (w->shared_float_channels) free(w->shared_float_channels);
     layout_destroy(w->layout);
     free(w);
 }
@@ -1040,12 +1054,18 @@ void waveform_draw(Waveform *w)
 
     int channel_h = w->layout->rect.h / w->num_channels;
     int center_y = w->layout->rect.y + channel_h / 2;
+    float channel_loc[w->len];
     for (int i=0; i<w->num_channels; i++) {
-	waveform_draw_channel(w->channels[i], w->len, w->layout->rect.x, w->layout->rect.x + w->layout->rect.w, channel_h, center_y, (double)w->len / w->layout->rect.w, w->plot_color, 1.0);
+        void *channel;
+        if (w->channels) {
+            channel = w->channels[i];
+        } else {
+            channel = channel_loc;
+            shared_float_arr_read(w->shared_float_channels[i], channel, w->len);
+        }
+        waveform_draw_channel(channel, w->len, w->layout->rect.x, w->layout->rect.x + w->layout->rect.w, channel_h, center_y, (double)w->len / w->layout->rect.w, w->plot_color, 1.0);
 	center_y += channel_h;
     }
-    /* SDL_SetRenderDrawColor(main_win->rend, sdl_colorp_expand(w->plot_color)); */
-    /* waveform_draw_all_channels_generic(w->channels, w->type, w->num_channels, w->len, &w->layout->rect, 0, main_win->w_pix, (double)w->len / w->layout->rect.w, w->plot_color, 1.0); */
 
     SDL_SetRenderDrawColor(main_win->rend, sdl_color_expand(colors.dark_grey));
     SDL_RenderDrawRect(main_win->rend, &w->layout->rect);

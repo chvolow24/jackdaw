@@ -195,6 +195,7 @@ struct toggle_ep_params {
 
 struct waveform_params {
     void **channels;
+    SharedFloatMax8192 **shared_float_channels;
     ValType type;
     uint8_t num_channels;
     uint32_t len;

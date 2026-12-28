@@ -301,6 +301,9 @@ static void *transport_dsp_threadfn(void *arg)
 	/* GET MIXDOWN */
 	get_mixdown_chunk(tl, buf_L, buf_R, len, tl->read_pos_sframes, play_speed);
 
+        shared_float_arr_write(&tl->proj->output_L, buf_L, len);
+        shared_float_arr_write(&tl->proj->output_R, buf_R, len);
+
 	/* DSP */
 	float dL[len * 2];
 	float dR[len * 2];
@@ -311,10 +314,7 @@ static void *transport_dsp_threadfn(void *arg)
 	}
 	memset(dL + len, 0, sizeof(float) * len);
 	memset(dR + len, 0, sizeof(float) * len);
-        
-        shared_float_arr_write(&tl->proj->output_L, dL, len);
-        shared_float_arr_write(&tl->proj->output_R, dR, len);
-        
+                
         double complex freq[len * 2];
         FFTf(dL, freq, len * 2);
         double dst[len];

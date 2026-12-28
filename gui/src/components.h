@@ -6,6 +6,7 @@
 #include "label.h"
 #include "layout.h"
 #include "shared_array.h"
+#include "shared_fixed_array.h"
 #include "symbol.h"
 #include "textbox.h"
 #include "value.h"
@@ -122,6 +123,7 @@ typedef struct symbol_radio {
 typedef struct waveform {
     Layout *layout;
     void **channels;
+    SharedFloatMax8192 **shared_float_channels;
     ValType type;
     uint8_t num_channels;
     uint32_t len;
@@ -375,6 +377,7 @@ void symbol_radio_destroy(SymbolRadio *sr);
 Waveform *waveform_create(
     Layout *lt,
     void **channels,
+    SharedFloatMax8192 **shared_float_channels,
     ValType type,
     uint8_t num_channels,
     uint32_t len,

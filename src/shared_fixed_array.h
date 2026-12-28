@@ -31,7 +31,7 @@ typedef struct shared_double_max_8192 {
     int32_t len;
 } SharedDoubleMax8192;
 
-typedef union shared_float_max_8192 {
+typedef struct shared_float_max_8192 {
     void *sfptr;
     int32_t len;
 } SharedFloatMax8192;
@@ -77,7 +77,7 @@ typedef union shared_float_max_8192 {
         shared_double8192_init(shared_double_obj.sdptr);                \
         break;                                                          \
     }                                                                   \
-    shared_double_obj.len = _len;                                       \
+    shared_double_obj.len = _len;
 
 
 #define shared_double_arr_write(shared_double_ptr, src, _len)         \
@@ -111,43 +111,74 @@ typedef union shared_float_max_8192 {
         break;                                                          \
     }
 
+#define shared_double_arr_read(shared_double_ptr, dst, _len)         \
+    if (_len != (shared_double_ptr)->len) {                                \
+        log_tmp(LOG_ERROR, "Attemting read of incorrect length from sd: %d (requested) vs %d (actual)\n", _len, (shared_double_ptr)->len);\
+    }                                                                   \
+    switch (_len) {                                                      \
+    case 64:                                                            \
+        shared_double64_read_to((shared_double_ptr)->sdptr, dst);       \
+        break;                                                          \
+    case 128:                                                           \
+        shared_double128_read_to((shared_double_ptr)->sdptr, dst);     \
+        break;                                                          \
+    case 256:                                                           \
+        shared_double256_read_to((shared_double_ptr)->sdptr, dst);     \
+        break;                                                          \
+    case 512:                                                           \
+        shared_double512_read_to((shared_double_ptr)->sdptr, dst);     \
+        break;                                                          \
+    case 1024:                                                          \
+        shared_double1024_read_to((shared_double_ptr)->sdptr, dst);    \
+        break;                                                          \
+    case 2048:                                                          \
+        shared_double2048_read_to((shared_double_ptr)->sdptr, dst);    \
+        break;                                                          \
+    case 4096:                                                          \
+        shared_double4096_read_to((shared_double_ptr)->sdptr, dst);    \
+        break;                                                          \
+    case 8192:                                                          \
+        shared_double8192_read_to((shared_double_ptr)->sdptr, dst);    \
+        break;                                                          \
+    }
+
 
 #define shared_float_arr_init(shared_float_obj, _len)                 \
     switch (_len) {                                                    \
     case 64:                                                            \
-        shared_float_obj.sfptr = calloc(1, sizeof(SharedFloat64));     \
-        shared_float64_init(shared_float_obj.sfptr);                  \
+        (shared_float_obj).sfptr = calloc(1, sizeof(SharedFloat64));     \
+        shared_float64_init((shared_float_obj).sfptr);                  \
         break;                                                          \
     case 128:                                                           \
-        shared_float_obj.sfptr = calloc(1, sizeof(SharedFloat128));    \
-        shared_float128_init(shared_float_obj.sfptr);                 \
+        (shared_float_obj).sfptr = calloc(1, sizeof(SharedFloat128));    \
+        shared_float128_init((shared_float_obj).sfptr);                 \
         break;                                                          \
     case 256:                                                           \
-        shared_float_obj.sfptr = calloc(1, sizeof(SharedFloat256));    \
-        shared_float256_init(shared_float_obj.sfptr);                 \
+        (shared_float_obj).sfptr = calloc(1, sizeof(SharedFloat256));    \
+        shared_float256_init((shared_float_obj).sfptr);                 \
         break;                                                          \
     case 512:                                                           \
-        shared_float_obj.sfptr = calloc(1, sizeof(SharedFloat512));    \
-        shared_float512_init(shared_float_obj.sfptr);                 \
+        (shared_float_obj).sfptr = calloc(1, sizeof(SharedFloat512));    \
+        shared_float512_init((shared_float_obj).sfptr);                 \
         break;                                                          \
     case 1024:                                                          \
-        shared_float_obj.sfptr = calloc(1, sizeof(SharedFloat1024));   \
-        shared_float1024_init(shared_float_obj.sfptr);                \
+        (shared_float_obj).sfptr = calloc(1, sizeof(SharedFloat1024));   \
+        shared_float1024_init((shared_float_obj).sfptr);                \
         break;                                                          \
     case 2048:                                                          \
-        shared_float_obj.sfptr = calloc(1, sizeof(SharedFloat2048));   \
-        shared_float2048_init(shared_float_obj.sfptr);                \
+        (shared_float_obj).sfptr = calloc(1, sizeof(SharedFloat2048));   \
+        shared_float2048_init((shared_float_obj).sfptr);                \
         break;                                                          \
     case 4096:                                                          \
-        shared_float_obj.sfptr = calloc(1, sizeof(SharedFloat4096));   \
-        shared_float4096_init(shared_float_obj.sfptr);                \
+        (shared_float_obj).sfptr = calloc(1, sizeof(SharedFloat4096));   \
+        shared_float4096_init((shared_float_obj).sfptr);                \
         break;                                                          \
     case 8192:                                                          \
-        shared_float_obj.sfptr = calloc(1, sizeof(SharedFloat8192));   \
-        shared_float8192_init(shared_float_obj.sfptr);                \
+        (shared_float_obj).sfptr = calloc(1, sizeof(SharedFloat8192));   \
+        shared_float8192_init((shared_float_obj).sfptr);                \
         break;                                                          \
     }                                                                   \
-    shared_float_obj.len = _len;                                       \
+    (shared_float_obj).len = _len;
 
 
 #define shared_float_arr_write(shared_float_ptr, src, _len)         \
@@ -178,6 +209,37 @@ typedef union shared_float_max_8192 {
         break;                                                          \
     case 8192:                                                          \
         shared_float8192_write_from((shared_float_ptr)->sfptr, src);    \
+        break;                                                          \
+    }
+
+#define shared_float_arr_read(shared_float_ptr, dst, _len)         \
+    if (_len != (shared_float_ptr)->len) {                                \
+        log_tmp(LOG_ERROR, "Attemting read of incorrect length from sd: %d (requested) vs %d (actual)\n", _len, (shared_float_ptr)->len);\
+    }                                                                   \
+    switch (_len) {                                                      \
+    case 64:                                                            \
+        shared_float64_read_to((shared_float_ptr)->sfptr, dst);       \
+        break;                                                          \
+    case 128:                                                           \
+        shared_float128_read_to((shared_float_ptr)->sfptr, dst);     \
+        break;                                                          \
+    case 256:                                                           \
+        shared_float256_read_to((shared_float_ptr)->sfptr, dst);     \
+        break;                                                          \
+    case 512:                                                           \
+        shared_float512_read_to((shared_float_ptr)->sfptr, dst);     \
+        break;                                                          \
+    case 1024:                                                          \
+        shared_float1024_read_to((shared_float_ptr)->sfptr, dst);    \
+        break;                                                          \
+    case 2048:                                                          \
+        shared_float2048_read_to((shared_float_ptr)->sfptr, dst);    \
+        break;                                                          \
+    case 4096:                                                          \
+        shared_float4096_read_to((shared_float_ptr)->sfptr, dst);    \
+        break;                                                          \
+    case 8192:                                                          \
+        shared_float8192_read_to((shared_float_ptr)->sfptr, dst);    \
         break;                                                          \
     }
 

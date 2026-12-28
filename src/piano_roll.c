@@ -14,6 +14,7 @@
 #include "session.h"
 #include "shared_array.h"
 #include "symbol.h"
+#include "synth.h"
 #include "tempo.h"
 #include "textbox.h"
 #include "timeline.h"
@@ -825,10 +826,7 @@ static void play_grabbed_notes(int max_playback_notes)
 	}
     }
     if (note_to_play_i > 0) {
-	float *buf_L;
-	float *buf_R;
-	int32_t buf_len = synth_make_notes(state.cr->track->synth, notes_to_play, velocities, note_to_play_i, &buf_L, &buf_R);
-	session_queue_audio(2, buf_L, buf_R, buf_len, 0, true);
+        synth_play_notes(state.cr->track->synth, notes_to_play, velocities, note_to_play_i);
     }
 }
 
@@ -1293,11 +1291,9 @@ Note *piano_roll_insert_note(bool make_synth_note)
     }
     midi_clip_check_reset_bounds(state.clip, notes, num_notes);
     if (make_synth_note) {
-	float *buf_L, *buf_R;
 	int notes[] = {state.selected_note};
 	int velocities[] = {state.insert_velocity};
-	int32_t buf_len = synth_make_notes(state.cr->track->synth, notes, velocities, 1, &buf_L, &buf_R);
-	session_queue_audio(2, buf_L, buf_R, buf_len, 0, true);
+        synth_play_notes(state.cr->track->synth, notes, velocities, 1);
     }
     sa_set(&sd, notes, num_notes);
     if (!state.chord_mode) {
@@ -1427,7 +1423,6 @@ void piano_roll_grab_ungrab()
     reset_grabbed_vel_str();
     reset_grabbed_pitch_str();
     sa_set(&sd, notes, sd.len);
-    /* play_all_grabbed_notes(); */
 }
 
 void user_tl_toggle_drag(void *nullarg);

@@ -206,6 +206,7 @@ static inline int beat_len_subdivs(ClickSegment *s, int beat)
 
 static int32_t click_track_pos_get_remainder_sframes(ClickTrackPos ctp, BeatProminence from)
 {
+    if (!ctp.seg) return 0;
     int32_t sd_len = get_sd_len(ctp.seg, ctp.beat);
     int32_t rem = ctp.remainder * sd_len;
     int32_t atom_len = get_atom_len(ctp.seg);
@@ -2060,6 +2061,7 @@ bool click_track_triage_click(uint8_t button, ClickTrack *t)
 	int32_t tl_pos = timeview_get_pos_sframes(&ACTIVE_TL->timeview, main_win->mousep.x);
 	clicked_tl_pos = tl_pos;
 	dragging_pos = click_track_get_pos(t, tl_pos);
+        if (!dragging_pos.seg) return true;
 	original_bpm = dragging_pos.seg->cfg.bpm;
 	session->dragged_component.component = dragging_pos.seg;
 	session->dragged_component.type = DRAG_CLICK_TRACK_POS;

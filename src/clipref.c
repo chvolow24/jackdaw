@@ -78,9 +78,7 @@ static bool clipref_remove_from_track_array(ClipRef *cr, Track *track)
     int i = 0;
     ClipRef *const *cr_iter_p;
     bool found = false;
-    fprintf(stderr, "Clipref remove from track array of len %d..\n", sd.len);
     while ((cr_iter_p = sa_iter(&sd))) {
-        fprintf(stderr, "\tFound cr %p == %p ? %d\n", *cr_iter_p, cr, *cr_iter_p == cr);
         if (*cr_iter_p == cr) {
             found = true;
             continue;
@@ -89,7 +87,6 @@ static bool clipref_remove_from_track_array(ClipRef *cr, Track *track)
         i++;
     }
     if (found) {
-        fprintf(stderr, "Setting new clips to array of len %d!\n", new_len);
         sa_set(&sd, new_clips, new_len);
     }
 

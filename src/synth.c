@@ -19,9 +19,10 @@
 #include "log.h"
 #include "midi_io.h"
 #include "page.h"
+#include "schedule.h"
+#include "session.h"
 #include "status.h"
 #include "synth.h"
-#include "session.h"
 #include "time.h"
 #include "tmp.h"
 #include "user_event.h"
@@ -2321,15 +2322,42 @@ void synth_add_buf(Synth *s, float *restrict L, float *restrict R, int32_t len, 
     pthread_mutex_unlock(&s->audio_proc_lock);
 }
 
-void synth_schedule_note_off(Synth *s, int pitch, int32_t after_ms)
-{
-    /* <iluv_sn))gi3.>{ */
-    
-    
-    
+
+struct scheduled_note_off {
+    Synth *synth;
+    PmEvent event;
+};
+
+static void note_off_schedulefn(void *arg) {
+    struct scheduled_note_off *snof = arg;
+    PmEvent events[] = {snof->event};
+    synth_enqueue_midi(snof->synth, events, 1);
 }
 
-int32_t synth_make_notes(Synth *s, int *pitches, int *velocities, int num_pitches, float **buf_L_dst, float **buf_R_dst)
+
+void synth_schedule_note_off(Synth *s, int pitch, int32_t after_msec)
+{
+    /* <iluv_sn))gi3.>{ */
+
+    /* TODO: Need a better way to guarantee synth ptr validity */
+    struct scheduled_note_off *snof = malloc(sizeof(struct scheduled_note_off));
+    snof->event = make_note_off(0, pitch);
+    snof->event.timestamp = 0;
+    snof->synth = s;
+    schedule_main_msec(note_off_schedulefn, snof, true, after_msec);    
+}
+
+void synth_play_notes(Synth *s, int *pitches, int *velocities, int num_pitches)
+{
+    for (int i=0; i<num_pitches; i++) {
+        PmEvent note_on = make_note(0,  pitches[i], velocities[i]);
+        note_on.timestamp = 0;
+        synth_enqueue_midi(s, &note_on, 1);
+        synth_schedule_note_off(s, pitches[i], 300);
+    }
+}
+
+DEPRECATED int32_t synth_make_notes(Synth *s, int *pitches, int *velocities, int num_pitches, float **buf_L_dst, float **buf_R_dst)
 {
     /* Session *session = session_get(); */
     /* if (session->midi_io.monitor_synth == s) { */

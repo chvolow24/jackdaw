@@ -113,17 +113,6 @@ void handle_window_events(SDL_Event e, Window *win)
     }
 }
 
-struct scheduled_note_off {
-    Synth *synth;
-    PmEvent event;
-};
-
-static void schedule_note_off(void *arg) {
-    struct scheduled_note_off *snof = arg;
-    PmEvent events[] = {snof->event};
-    synth_enqueue_midi(snof->synth, events, 1);
-}
-
 void loop_project_main()
 {
     Session *session = session_get();
@@ -227,21 +216,21 @@ void loop_project_main()
 		scrolling_lt = NULL;
 		temp_scrolling_lt = NULL;
 		switch (e.key.keysym.scancode) {
-                case SDL_SCANCODE_6: {
-                    PmEvent e_on = make_note(0, 60, 100);
-                    e_on.timestamp = 0;
-                    PmEvent e_off = make_note_off(0, 60);
-                    e_off.timestamp = 450000;
-                    PmEvent events[] = {e_on, e_off};
-                    Synth *synth = ACTIVE_TL->tracks[0]->synth;
-                    synth_enqueue_midi(synth, events, 1);
-                    struct scheduled_note_off *snof = malloc(sizeof(struct scheduled_note_off));
-                    snof->synth = synth;
-                    snof->event = make_note_off(0, 60);
-                    snof->event.timestamp = 0;                    
-                    schedule_main_msec(schedule_note_off, snof, true, 5000);
-                }
-                    break;
+                /* case SDL_SCANCODE_6: { */
+                /*     PmEvent e_on = make_note(0, 60, 100); */
+                /*     e_on.timestamp = 0; */
+                /*     PmEvent e_off = make_note_off(0, 60); */
+                /*     e_off.timestamp = 450000; */
+                /*     PmEvent events[] = {e_on, e_off}; */
+                /*     Synth *synth = ACTIVE_TL->tracks[0]->synth; */
+                /*     synth_enqueue_midi(synth, events, 1); */
+                /*     struct scheduled_note_off *snof = malloc(sizeof(struct scheduled_note_off)); */
+                /*     snof->synth = synth; */
+                /*     snof->event = make_note_off(0, 60); */
+                /*     snof->event.timestamp = 0;                     */
+                /*     schedule_main_msec(schedule_note_off, snof, true, 5000); */
+                /* } */
+                /*     break; */
                 /* case SDL_SCANCODE_6: { */
                 /*     context_at_cursor_create_menu(); */
                 /*     /\* Ctx *arr = NULL; *\/ */

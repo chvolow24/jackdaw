@@ -976,6 +976,7 @@ static void click_track_reinsert(ClickTrack *ct)
     Timeline *tl = ct->tl;
     const struct sa_data ct_sd = sa_get_wr(&tl->click_tracks);
     ClickTrack *ct_new[ct_sd.len + 1];
+    sa_copy(&ct_sd, ct_new, ct_sd.len);
     for (int i=ct_sd.len; i>ct->index; i--) {
 	ct_new[i] = ct_new[i-1];
     }

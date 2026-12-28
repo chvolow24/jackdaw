@@ -1,0 +1,11 @@
+-ISDL/include
+-ISDL_ttf
+-Isrc
+-Igui/src
+-Iportmidi/pm_common
+-Iportmidi/porttime
+-Ispsc_lfqueue
+-Ishared_value
+-Wall
+-Wextra
+-xc

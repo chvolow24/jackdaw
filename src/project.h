@@ -408,8 +408,8 @@ typedef struct project {
     uint16_t active_midi_clip_index;
 
     /* Output buffers */
-    float *output_L;
-    float *output_R;
+    SharedFloatMax8192 output_L;
+    SharedFloatMax8192 output_R;
     SharedDoubleMax8192 output_L_freq;
     SharedDoubleMax8192 output_R_freq;
     EnvelopeFollower output_L_ef;

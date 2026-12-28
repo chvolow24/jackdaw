@@ -278,13 +278,12 @@ void project_deinit(Project *proj)
 	timeline_destroy(proj->timelines[i], false);
     }
 
-    if (proj->output_L)
-        free(proj->output_L);
-    if (proj->output_R)
-        free(proj->output_R);
 
+    shared_float_arr_deinit(proj->output_L);
+    shared_float_arr_deinit(proj->output_R);
     shared_double_arr_deinit(proj->output_L_freq);
     shared_double_arr_deinit(proj->output_R_freq);
+    
 
 }
 
@@ -358,6 +357,9 @@ int project_init(
 
     shared_double_arr_init(proj->output_L_freq, fourier_len_sframes);
     shared_double_arr_init(proj->output_R_freq, fourier_len_sframes);
+    
+    shared_float_arr_init(proj->output_L, fourier_len_sframes);
+    shared_float_arr_init(proj->output_R, fourier_len_sframes);
 
     envelope_follower_set_times_msec(&proj->output_L_ef, ENV_F_STD_ATTACK_MSEC, ENV_F_STD_RELEASE_MSEC, sample_rate);
     envelope_follower_set_times_msec(&proj->output_R_ef, ENV_F_STD_ATTACK_MSEC, ENV_F_STD_RELEASE_MSEC, sample_rate);

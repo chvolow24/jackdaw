@@ -311,6 +311,10 @@ static void *transport_dsp_threadfn(void *arg)
 	}
 	memset(dL + len, 0, sizeof(float) * len);
 	memset(dR + len, 0, sizeof(float) * len);
+        
+        shared_float_arr_write(&tl->proj->output_L, dL, len);
+        shared_float_arr_write(&tl->proj->output_R, dR, len);
+        
         double complex freq[len * 2];
         FFTf(dL, freq, len * 2);
         double dst[len];

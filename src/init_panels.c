@@ -180,9 +180,6 @@ static void session_init_output_panel(Page *output, Session *session)
     textbox_set_trunc(((Button *)el->component)->tb, true);
     textbox_set_style(((Button *)el->component)->tb, BUTTON_DARK);
     
-    void **output_L, **output_R;
-    output_L = (void *)&(session->proj.output_L);
-    output_R = (void *)&(session->proj.output_R);
     p.waveform_p.background_color = &colors.black;
     p.waveform_p.plot_color = &colors.white;
     p.waveform_p.num_channels = 1;

@@ -386,12 +386,23 @@ void session_destroy()
 	project_deinit(&session->proj);
     }
 
+    /* Free queued callback lfqueues */
     for (enum jdaw_thread t=0; t<NUM_JDAW_THREADS; t++) {
         for (enum jdaw_thread w=0; w<NUM_EP_WRITER_THREADS; w++) {
             lfqueue_deinit(&session->queued_ops.queued_callbacks_v2[t][w]);
         }
     }
+
+    /* Free queued user events lfqueues */
+    for (enum jdaw_thread t = 0; t < NUM_JDAW_THREADS; t++) {
+        lfqueue_deinit(&session->queued_ops.queued_user_events[t]);
+    }
+
+    /* Free audio playback lfqueue */
     lfqueue_deinit(&session->playback.playback_lfqueue);
+
+    /* Free instrument monitor lfqueue */
+    lfqueue_deinit(&session->playback.instrument_monitor_lfqueue);
 
     /* Deinit 'threading' */
     for (int t=0; t<NUM_JDAW_THREADS; t++) {

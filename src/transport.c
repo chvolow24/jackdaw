@@ -435,9 +435,7 @@ void transport_start_playback()
         discarded_chunks++;
     }
     if (discarded_chunks != discarded_chunk_infos) {
-        log_tmp(LOG_ERROR, "%d discarded playback chunks != %d chunk info blocks\n", discarded_chunks, discarded_chunk_infos);
-    } else {
-        fprintf(stderr, "OK info %d %d\n", discarded_chunks, discarded_chunk_infos);
+        log_tmp(LOG_DEBUG, "%d discarded playback chunks != %d chunk info blocks\n", discarded_chunks, discarded_chunk_infos);
     }
 
     for (uint8_t i=0; i<tl->num_tracks; i++) {

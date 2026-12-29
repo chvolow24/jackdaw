@@ -23,6 +23,7 @@ int get_backtrace(char ***symbols_dst)
     void **results = malloc(max * sizeof(void *));
     int len = backtrace(results, max);
     char **symbols = backtrace_symbols(results, len);
+    free(results);
     *symbols_dst = symbols;
     return len;
 

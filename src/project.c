@@ -1877,7 +1877,7 @@ static void timeline_remove_track(Track *track)
     bool displace = false;
     for (int i=0; i<tl->num_tracks; i++) {
 	if (tpo[i] == track) displace = true;
-	if (displace) {
+	if (displace && i < tl->num_tracks - 1) {
 	    tpo[i] = tpo[i + 1];
 	}
     }

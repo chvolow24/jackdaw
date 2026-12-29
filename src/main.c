@@ -85,7 +85,9 @@ static void get_native_byte_order()
 /* Initialize SDL Video and TTF */
 static void init_SDL()
 {
+    #if defined (__linux__)
     SDL_SetHint(SDL_HINT_VIDEODRIVER, "wayland,x11");
+    #endif
     if (SDL_Init(SDL_INIT_VIDEO) != 0) {
         fprintf(stderr, "Error initializing SDL: %s\n", SDL_GetError());
         exit(1);

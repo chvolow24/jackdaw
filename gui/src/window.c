@@ -109,7 +109,7 @@ void window_check_monitor_dpi(Window *win)
     
     if (win->dpi_scale_factor == 0 || win->dpi_scale_factor != (double) rh / wh) {
         fprintf(stderr, "Error setting scale factor: %s", SDL_GetError());
-        exit(1);
+        win->dpi_scale_factor = 1.0;
     }
     ttf_reset_dpi_scale_factor(win->std_font);
     ttf_reset_dpi_scale_factor(win->bold_font);

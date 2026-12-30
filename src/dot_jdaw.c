@@ -1152,17 +1152,21 @@ static int jdaw_read_track(FILE *f, Timeline *tl)
     fread(&track->color, 1, 4, f);
 
     char floatvals[17];
+    float vol, pan;
     if (read_file_version_older_than("00.15")) {
 	fread(floatvals, 1, OLD_FLOAT_SER_W, f);
 	floatvals[OLD_FLOAT_SER_W] = '\0';
-	track->vol = atof(floatvals);
+	vol = atof(floatvals);
 	fread(floatvals, 1, OLD_FLOAT_SER_W, f);
-	track->pan = atof(floatvals);
+	pan = atof(floatvals);
     } else {
-    	track->vol = float_deser40_le(f);
-	track->pan = float_deser40_le(f);
+    	vol = float_deser40_le(f);
+	pan = float_deser40_le(f);
     }
-    track->vol_ctrl_val = pow(track->vol, 1.0 / VOL_EXP);
+    endpoint_write(&track->vol_ep, (Value){.float_v = vol}, true, true, true, false);
+    endpoint_write(&track->pan_ep, (Value){.float_v = pan}, true, true, true, false);
+    
+    /* track->vol_ctrl_val = pow(track->vol, 1.0 / VOL_EXP); */
     
     bool muted = uint8_deser(f);
     bool solo = uint8_deser(f);

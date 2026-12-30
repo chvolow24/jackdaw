@@ -161,7 +161,7 @@ int32_t sa_len(SharedArray *sa)
 }
 
 /* To be placed in a "while" loop */
-const void *const sa_iter(struct sa_data *data)
+const void *sa_iter(struct sa_data *data)
 {
     if (data->__iter >= data->len) {
         data->__iter = 0;
@@ -170,7 +170,7 @@ const void *const sa_iter(struct sa_data *data)
     return (uint8_t *)data->__array + data->__iter++ * data->sa->el_size;
 }
 
-const void *const sa_at(const struct sa_data *data, int32_t index)
+const void *sa_at(const struct sa_data *data, int32_t index)
 {
     return (uint8_t *)data->__array + index * data->sa->el_size;
 }

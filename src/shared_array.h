@@ -63,10 +63,10 @@ void sa_copy(const struct sa_data *sd, void *dst, int32_t len);
 void sa_copy_rdonly(const struct sa_data *sd, void *dst, int32_t len);
 
 /* Return the next member of the SA. Prefer sa_at */
-const void *const sa_iter(struct sa_data *data);
+const void *sa_iter(struct sa_data *data);
 
 /* Return ptr to item at index */
-const void *const sa_at(const struct sa_data *data, int32_t index);
+const void *sa_at(const struct sa_data *data, int32_t index);
 
 void sa_deinit(SharedArray *sa);
 

@@ -667,6 +667,7 @@ void clipref_destroy(ClipRef *cr, bool displace_in_clip)
 
 
     textbox_destroy(cr->label);
+    layout_destroy(cr->layout);
     /* pthread_mutex_destroy(&cr->lock); */
     /* if (cr->waveform_texture) */
         /* SDL_DestroyTexture(cr->waveform_texture); */

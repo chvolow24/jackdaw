@@ -38,15 +38,21 @@ void sa_init_real(
     sa->el_size = el_size;
     memcpy(sa->user_threads, user_threads, num_user_threads * sizeof(enum jdaw_thread));
     sa->num_user_threads = num_user_threads;
-    sa->data = malloc(sizeof(int32_t));
-    *(int32_t *)sa->data = 0;
+    sa->data = malloc(sizeof(SAPayload));
+    sa->data->len = 0;
+    sa->data->free_scheduled = false;
     #ifdef TESTBUILD
     sa->__init = true;
     #endif
 }
 
-static void schedule_free(SharedArray *sa, void *old_data)
+static void schedule_free(SharedArray *sa, SAPayload *old_data)
 {
+    bool expected = false;
+    if (!atomic_compare_exchange_strong(&old_data->free_scheduled, &expected, true)) {
+        log_tmp(LOG_WARN, "Multiple calls to 'schedule_free' on SA payload %p; consider reviewing usage\n", old_data);
+        return;
+    }
     session_schedule_free(
         old_data,
         sa->user_threads,
@@ -58,13 +64,11 @@ struct sa_data sa_get_rdonly(SharedArray *sa)
 {
     sa_debug_guard_thread_access(sa);
     struct sa_data ret = {0};
-    ret.__data = atomic_load_explicit(&sa->data, memory_order_acquire);
-    if (!ret.__data) {
+    ret.__payload = atomic_load_explicit(&sa->data, memory_order_acquire);
+    if (!ret.__payload) {
         ret.len = 0;
-        ret.__array = NULL;
     } else {
-        ret.len = *(int32_t *)(ret.__data);
-        ret.__array = ret.__data + sizeof(int32_t);
+        ret.len = ret.__payload->len;
     }
     ret.__rdonly = true;
     ret.sa = sa;
@@ -83,9 +87,9 @@ struct sa_data sa_get_wr(SharedArray *sa)
     snprint_backtrace(sa->prev_wr_bt[current_thread()], SHARED_ARRAY_BACKTRACE_MAX_LEN - 1);
     #endif
 
-    ret.__data = atomic_load_explicit(&sa->data, memory_order_acquire);
-    ret.len = *(int32_t *)(ret.__data);
-    ret.__array = ret.__data + sizeof(int32_t);
+    ret.__payload = atomic_load_explicit(&sa->data, memory_order_acquire);
+    ret.len = ret.__payload->len;
+    /* ret.__array = ret.__data + sizeof(int32_t); */
     ret.__rdonly = false;
     ret.sa = sa;
     sa->__thread_unclosed_write[current_thread()] = true;
@@ -97,12 +101,12 @@ void sa_copy(const struct sa_data *sd, void *dst, int32_t len)
     if (sd->__rdonly) {
         log_tmp(LOG_WARN, "called sa_copy on a read-only shared array data\n");
     }
-    memcpy(dst, sd->__array, len * sd->sa->el_size);
+    memcpy(dst, sd->__payload->arr, len * sd->sa->el_size);
 }
 
 void sa_copy_rdonly(const struct sa_data *sd, void *dst, int32_t len)
 {
-    memcpy(dst, sd->__array, len * sd->sa->el_size);
+    memcpy(dst, sd->__payload->arr, len * sd->sa->el_size);
 }
 
 /* If exit early after call to sa_get_wr, use this to signal that
@@ -122,31 +126,32 @@ void sa_set(const struct sa_data *old_data, void *new_array, int32_t new_len)
         log_tmp(LOG_ERROR, "attempting to 'set' read-only shared array data\n");
         return;
     }
-    void *new_data = malloc(sizeof(int32_t) + old_data->sa->el_size * new_len);
-    memcpy(new_data, &new_len, sizeof(int32_t));
+    SAPayload *new_data = malloc(sizeof(SAPayload) + old_data->sa->el_size * new_len);
+    new_data->free_scheduled = false;
+    new_data->len = new_len;
     if (new_len > 0) {
-        memcpy((uint8_t *)new_data + sizeof(int32_t), new_array, old_data->sa->el_size * new_len);
-    }
-    
+        memcpy(new_data->arr, new_array, old_data->sa->el_size * new_len);
+    }    
     atomic_store_explicit(&old_data->sa->data, new_data, memory_order_release);
-    schedule_free(old_data->sa, old_data->__data);
+    schedule_free(old_data->sa, old_data->__payload);
     old_data->sa->__thread_unclosed_write[current_thread()] = false;
 }
 
 
 void sa_append(SharedArray *sa, const void *item_addr)
 {
-    void *old_data = atomic_load_explicit(&sa->data, memory_order_acquire);
-    int32_t old_len = *(int32_t *)old_data;
+    SAPayload *old_data = atomic_load_explicit(&sa->data, memory_order_acquire);
+    int32_t old_len = old_data->len;
     int32_t new_len = old_len + 1;
-    void *old_array = (uint8_t *)old_data + sizeof(int32_t);
-    void *new_data = malloc(sizeof(int32_t) + new_len * sa->el_size);
-    uint8_t *new_array = (uint8_t *)new_data + sizeof(int32_t);
+    uint8_t *old_array = old_data->arr;
+    SAPayload *new_data = malloc(sizeof(SAPayload) + new_len * sa->el_size);
+    new_data->free_scheduled = false;
+    uint8_t *new_array = new_data->arr;
     if (new_len > 0) {
         memcpy(new_array, old_array, sa->el_size * old_len);
     }
     memcpy((uint8_t *)new_array + (sa->el_size * old_len), item_addr, sa->el_size);
-    *(int32_t *)new_data = new_len;
+    new_data->len = new_len;
     
     atomic_store_explicit(&sa->data, new_data, memory_order_release);
 
@@ -155,9 +160,8 @@ void sa_append(SharedArray *sa, const void *item_addr)
 
 int32_t sa_len(SharedArray *sa)
 {
-    void *data = atomic_load_explicit(&sa->data, memory_order_acquire);
-    int32_t len = *(int32_t *)data;
-    return len;
+    SAPayload *data = atomic_load_explicit(&sa->data, memory_order_acquire);
+    return data->len;
 }
 
 /* To be placed in a "while" loop */
@@ -167,12 +171,12 @@ const void *sa_iter(struct sa_data *data)
         data->__iter = 0;
         return NULL;
     }
-    return (uint8_t *)data->__array + data->__iter++ * data->sa->el_size;
+    return (uint8_t *)data->__payload->arr + data->__iter++ * data->sa->el_size;
 }
 
 const void *sa_at(const struct sa_data *data, int32_t index)
 {
-    return (uint8_t *)data->__array + index * data->sa->el_size;
+    return (uint8_t *)data->__payload->arr + index * data->sa->el_size;
 }
 
 

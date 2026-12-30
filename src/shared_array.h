@@ -6,8 +6,15 @@
 
 #define SHARED_ARRAY_BACKTRACE_MAX_LEN 512
 
+typedef struct shared_array_payload {
+    _Atomic bool free_scheduled;
+    int32_t len;
+    uint8_t arr[]; /* Alloc len of struct determines size */
+} SAPayload;
+
 typedef struct shared_array {
-    void *_Atomic data;
+    SAPayload *_Atomic data;
+    /* void *_Atomic data; */
     size_t el_size;
     enum jdaw_thread user_threads[NUM_JDAW_THREADS];
     int num_user_threads;
@@ -24,8 +31,8 @@ struct sa_data {
     SharedArray *sa;
     int32_t len;
     int32_t __iter; /* incremented in sa_iter */
-    void *__data;
-    void *__array;
+    SAPayload *__payload;
+    /* uint8_t *__array; */
     bool __rdonly;
 };
 

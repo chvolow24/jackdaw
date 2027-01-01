@@ -385,7 +385,7 @@ static int check_next_line_indent(FILE *f)
 	ret++;
     }
     ungetc(c, f);
-    
+    return ret;
 }
 
 static const char *menu_helper_str =

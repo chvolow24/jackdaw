@@ -325,7 +325,7 @@ UNAME_S := $(shell uname -s)
 ifeq ($(UNAME_S),Darwin)
 LDFLAGS := -lpthread -lm $(MACOS_FRAMEWORK_FLAGS)
 else
-LDFLAGS = -lpthread -lm -ldl -lrt -lasound -latomic
+LDFLAGS = -lpthread -lm -ldl -lrt -lasound -latomic -rdynamic
 endif
 
 CFLAGS = $(PKG_CFLAGS) -Wall -Wno-unused-command-line-argument -I$(SRC_DIR) -I$(GUI_SRC_DIR) \

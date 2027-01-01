@@ -91,12 +91,6 @@ static void eq_gui_cb(Endpoint *ep)
 	    label_reset(ctrl->label, v);
 	}
     }
-    int stale[] = {0, 0, 0, 0, 0, 0};
-    for (int i=0; i<EQ_DEFAULT_NUM_FILTERS; i++) {
-        if (eq->group.filters[i].freq_resp_stale) {
-            stale[i] = 1;
-        }
-    }
     iir_group_update_freq_resp(&eq->group);
 }
 
@@ -109,6 +103,7 @@ static void selected_filter_active_gui_cb(Endpoint *ep)
 
 void eq_ctrl_label_fn(char *dst, size_t dstsize, Value val, ValType type)
 {
+    (void)type;
     /* label_freq_raw_to_hz(dst, dstsize, freq, JDAW_DOUBLE); */
     /* Session *session = session_get(); */
     int hz = val.double_pair_v[0] * session_get_sample_rate() / 2;

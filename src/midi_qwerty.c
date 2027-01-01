@@ -35,12 +35,15 @@ struct mqwert_state {
     char velocity_str[4];
     char monitor_device_name[MAX_NAMELENGTH];
     Endpoint active_ep;
-
     float pitch_bend_cents;
 };
 
 static struct mqwert_state state = {
-    false, 0, 0, 100, false, {0}, {0}, "+0", "+0", "100", "(none)", {0}, 0.0f
+    .velocity = 100, false,
+    .octave_str = "+0",
+    .transpose_str = "+0",
+    .velocity_str = "100",
+    .monitor_device_name = "(none)"
 };
 
 void mqwert_activate();

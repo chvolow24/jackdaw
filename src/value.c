@@ -1003,7 +1003,8 @@ Value jdaw_val_from_str(const char *str, ValType type)
 	ret.bool_v = atoi(str);
 	break;
     case JDAW_DOUBLE_PAIR: {
-	char *cpy = strdup(str);
+	char *to_free = strdup(str);
+        char *cpy = to_free;
 	cpy++; /* first char is [ */
 	str += 1;
 	char *comma = strchr(str, ',');
@@ -1023,7 +1024,7 @@ Value jdaw_val_from_str(const char *str, ValType type)
 	}
 	*cpy = '\0';
 	ret.double_pair_v[1] = atof(comma);	
-	free(cpy);
+	free(to_free);
     }
 	break;
     case JDAW_PTR:

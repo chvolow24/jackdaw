@@ -703,7 +703,7 @@ void toggle_draw(Toggle *tgl)
         if (t == JDAW_BOOL) value = v.bool_v;
         if (t == JDAW_UINT8) value = v.uint8_v & 0xF0;
     }
-    else value = &(tgl->value);
+    else value = *(tgl->value);
     if (value) {
 	SDL_SetRenderDrawColor(main_win->rend, sdl_color_expand(slider_bar_color));
 	SDL_RenderFillRect(main_win->rend, &(tgl->layout->children[0]->rect));

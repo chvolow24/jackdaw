@@ -51,6 +51,8 @@ char *io_get_default_dir(SavedDirType type)
 	return saved_dirs.export;
     case IO_DIR_PROJ:
 	return saved_dirs.proj;
+    default:
+        return NULL;
     }
 }
 
@@ -459,7 +461,7 @@ const char *io_file_type_str(IOFileType t)
         return "user cancelled overwrite";
     case IO_FILE_ERROR:
         return "file IO error";
-    case NUM_IO_FILE_TYPES:
+    default:
         return "";
     }
 }

@@ -814,7 +814,8 @@ static void play_grabbed_notes(int max_playback_notes)
     bool used_pitches[128] = {0};
     int note_to_play_i = 0;
     const struct sa_data sd = sa_get_rdonly(&state.clip->notes);
-    for (int32_t i=state.clip->first_grabbed_note; i<=state.clip->last_grabbed_note; i++) {       
+    for (int32_t i=state.clip->first_grabbed_note; i<=state.clip->last_grabbed_note; i++) {
+        if (i >= sd.len) break;
 	const Note *note = sa_at(&sd, i);
 	if (!note->grabbed) continue;
 	/* Prepare note info to send to MIDI out */

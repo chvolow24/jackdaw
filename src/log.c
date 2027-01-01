@@ -88,7 +88,7 @@ const char *timestamp()
   /* enum jdaw_thread thread = current_thread(); */
   static JDAW_THREAD_LOCAL char buf[64] = {0};
   char *ms_loc = buf + strftime(buf, 64, "%Y-%m-%d %H:%M:%S", timeinfo);
-  snprintf(ms_loc, sizeof(buf) - (ms_loc - buf), ".%06d", tv.tv_usec);
+  snprintf(ms_loc, sizeof(buf) - (ms_loc - buf), ".%06ld", tv.tv_usec);
   return buf;
 }
 

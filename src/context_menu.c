@@ -143,7 +143,7 @@ const char *context_type_name(CtxType t)
         return "Navigation";
     case CTX_PROJECT:
         return "Project";
-    case NUM_CTX_TYPES:
+    default:
         return NULL;
     }
 }

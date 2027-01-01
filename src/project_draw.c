@@ -497,10 +497,7 @@ void clipref_draw_waveform(ClipRef *cr)
     }
     double sfpp = cr->track->tl->timeview.sample_frames_per_pixel;
     SDL_Rect onscreen_rect = cr->layout->rect;
-    uint8_t num_channels = clip->channels;
-    float *channels[num_channels];
  
-
     if (clip->recording) {
 	onscreen_rect.w = timeview_get_draw_w(&cr->track->tl->timeview, cr_len);
     }
@@ -531,10 +528,6 @@ void clipref_draw_waveform(ClipRef *cr)
 
     if (!clip->L) {
         goto unlock_and_exit;
-    }
-    channels[0] = clip->L + start_in_clip;
-    if (num_channels > 1) {
-        channels[1] = clip->R + start_in_clip;
     }
 	
     /* Double check bounds (a bit sloppy) */
